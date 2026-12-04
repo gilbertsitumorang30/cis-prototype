@@ -1,0 +1,185 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ==========================================================================
+   CIS color tokens
+   Source: 04_Desain_UI_UX/02_Android/Diskusi_Warna.docx
+
+   Three layers:
+   1. primitive  -> raw colors (logo + palette from the document)
+   2. semantic   -> light "outdoor" and dark "indoor" mappings
+   3. tailwind   -> semantic names exposed as utilities (bg-page, text-ink, ...)
+   ========================================================================== */
+
+/* 1. Primitive tokens ------------------------------------------------------ */
+
+@theme {
+  /* Brand (logo CIS) */
+  --color-cis-ocean: #1f507d;
+  --color-cis-lime: #85c226;
+
+  /* Supporting brand colors */
+  --color-cis-royal: #0d6efd;
+  --color-cis-navy-deep: #0f2d4a;
+  --color-cis-navy-dark: #0b1e30;
+
+  /* Neutrals */
+  --color-cis-white: #ffffff;
+  --color-cis-gray-light: #f1f5f9;
+  --color-cis-slate: #1e293b;
+  --color-cis-charcoal: #121212;
+  --color-cis-gray-elevated: #242526;
+  --color-cis-off-white: #e0e0e0;
+  --color-cis-gray: #495057;
+  --color-cis-gray-border: #64748b;
+
+  /* Status (WCAG AAA / ISO 3864) */
+  --color-cis-pass-light: #146c43;
+  --color-cis-pass-dark: #20c997;
+  --color-cis-fail-light: #dc3545;
+  --color-cis-fail-dark: #ff6b6b;
+  --color-cis-warn-light: #d97706;
+  --color-cis-warn-dark: #fcb316;
+
+  /* Brand ramps, derived from the two logo colors for tints and states */
+  --color-ocean-50: #f4f6f9;
+  --color-ocean-100: #e9eef2;
+  --color-ocean-200: #c7d3df;
+  --color-ocean-300: #8fa8be;
+  --color-ocean-400: #577c9e;
+  --color-ocean-500: #1f507d;
+  --color-ocean-600: #1a446a;
+  --color-ocean-700: #163858;
+  --color-ocean-800: #112c45;
+  --color-ocean-900: #0c2032;
+  --color-ocean-950: #08141f;
+
+  --color-lime-50: #f9fcf4;
+  --color-lime-100: #f3f9e9;
+  --color-lime-200: #e1f0c9;
+  --color-lime-300: #c2e193;
+  --color-lime-400: #a4d15c;
+  --color-lime-500: #85c226;
+  --color-lime-600: #71a520;
+  --color-lime-700: #5d881b;
+  --color-lime-800: #496b15;
+  --color-lime-900: #354e0f;
+  --color-lime-950: #21310a;
+}
+
+/* 2. Semantic tokens ------------------------------------------------------- */
+
+/* Light = outdoor / high-contrast sunlight mode */
+:root {
+  color-scheme: light;
+
+  /* Surfaces */
+  --cis-page: var(--color-cis-white);
+  --cis-surface: var(--color-cis-gray-light);
+  --cis-appbar: var(--color-cis-ocean);
+  --cis-appbar-foreground: var(--color-cis-white);
+
+  /* Text */
+  --cis-text: var(--color-cis-charcoal);
+  --cis-text-muted: var(--color-cis-gray);
+  --cis-text-on-brand: var(--color-cis-white);
+
+  /* Borders and focus */
+  --cis-line: var(--color-cis-gray-border);
+  --cis-line-strong: var(--color-cis-gray);
+  --cis-focus: var(--color-cis-ocean);
+
+  /* Primary action */
+  --cis-primary: var(--color-cis-ocean);
+  --cis-primary-hover: var(--color-ocean-700);
+  --cis-primary-foreground: var(--color-cis-white);
+
+  /* Accent (lime is a background/badge color only, never small text on white) */
+  --cis-accent: var(--color-cis-lime);
+  --cis-accent-hover: var(--color-lime-600);
+  --cis-accent-foreground: var(--color-cis-charcoal);
+
+  /* Inspection status */
+  --cis-pass: var(--color-cis-pass-light);
+  --cis-pass-soft: color-mix(in srgb, var(--color-cis-pass-light) 12%, var(--color-cis-white));
+  --cis-fail: var(--color-cis-fail-light);
+  --cis-fail-soft: color-mix(in srgb, var(--color-cis-fail-light) 12%, var(--color-cis-white));
+  --cis-warn: var(--color-cis-warn-light);
+  --cis-warn-soft: color-mix(in srgb, var(--color-cis-warn-light) 12%, var(--color-cis-white));
+}
+
+/* Dark = indoor / low-light container mode */
+.dark {
+  color-scheme: dark;
+
+  /* Surfaces */
+  --cis-page: var(--color-cis-charcoal);
+  --cis-surface: var(--color-cis-slate);
+  --cis-appbar: var(--color-cis-navy-dark);
+  --cis-appbar-foreground: var(--color-cis-gray-light);
+
+  /* Text */
+  --cis-text: var(--color-cis-gray-light);
+  --cis-text-muted: var(--color-cis-off-white);
+  --cis-text-on-brand: var(--color-cis-gray-light);
+
+  /* Borders and focus (lime stays visible in low light) */
+  --cis-line: var(--color-cis-lime);
+  --cis-line-strong: var(--color-cis-lime);
+  --cis-focus: var(--color-cis-lime);
+
+  /* Primary action: lime button with black label inside the container */
+  --cis-primary: var(--color-cis-lime);
+  --cis-primary-hover: var(--color-lime-400);
+  --cis-primary-foreground: #000000;
+
+  /* Accent */
+  --cis-accent: var(--color-cis-lime);
+  --cis-accent-hover: var(--color-lime-400);
+  --cis-accent-foreground: #000000;
+
+  /* Inspection status */
+  --cis-pass: var(--color-cis-pass-dark);
+  --cis-pass-soft: color-mix(in srgb, var(--color-cis-pass-dark) 18%, var(--color-cis-slate));
+  --cis-fail: var(--color-cis-fail-dark);
+  --cis-fail-soft: color-mix(in srgb, var(--color-cis-fail-dark) 18%, var(--color-cis-slate));
+  --cis-warn: var(--color-cis-warn-dark);
+  --cis-warn-soft: color-mix(in srgb, var(--color-cis-warn-dark) 18%, var(--color-cis-slate));
+}
+
+/* 3. Tailwind bridge ------------------------------------------------------- */
+
+@theme inline {
+  /* Surfaces */
+  --color-page: var(--cis-page);
+  --color-surface: var(--cis-surface);
+  --color-appbar: var(--cis-appbar);
+  --color-appbar-foreground: var(--cis-appbar-foreground);
+
+  /* Text */
+  --color-ink: var(--cis-text);
+  --color-ink-muted: var(--cis-text-muted);
+  --color-on-brand: var(--cis-text-on-brand);
+
+  /* Borders and focus */
+  --color-line: var(--cis-line);
+  --color-line-strong: var(--cis-line-strong);
+  --color-focus: var(--cis-focus);
+
+  /* Actions */
+  --color-primary: var(--cis-primary);
+  --color-primary-hover: var(--cis-primary-hover);
+  --color-primary-foreground: var(--cis-primary-foreground);
+  --color-accent: var(--cis-accent);
+  --color-accent-hover: var(--cis-accent-hover);
+  --color-accent-foreground: var(--cis-accent-foreground);
+
+  /* Inspection status */
+  --color-pass: var(--cis-pass);
+  --color-pass-soft: var(--cis-pass-soft);
+  --color-fail: var(--cis-fail);
+  --color-fail-soft: var(--cis-fail-soft);
+  --color-warn: var(--cis-warn);
+  --color-warn-soft: var(--cis-warn-soft);
+}
