@@ -183,3 +183,22 @@
   --color-warn: var(--cis-warn);
   --color-warn-soft: var(--cis-warn-soft);
 }
+
+/* ==========================================================================
+   Interactive affordance
+   Tailwind v4 resets buttons to `cursor: default`, so restore the hand
+   cursor for everything that can actually be clicked.
+   ========================================================================== */
+
+@layer base {
+  button:not(:disabled):not([aria-disabled="true"]),
+  [role="button"]:not([aria-disabled="true"]),
+  a[href],
+  select:not(:disabled),
+  summary,
+  label[for],
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled) {
+    cursor: pointer;
+  }
+}

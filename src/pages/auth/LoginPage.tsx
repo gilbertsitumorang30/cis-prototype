@@ -109,7 +109,7 @@ const LoginPage = () => {
     try {
       await authService.login({ username, password });
       navigate("/dashboard");
-      toast.success("Login berhasil");
+      toast.success("Signed in successfully");
     } catch (error) {
       if (error instanceof ApiError) {
         toast.error(error.message);
@@ -145,16 +145,16 @@ const LoginPage = () => {
           <div className="mt-auto max-w-lg pt-16">
             <p className="flex items-center gap-2.5 text-[0.68rem] font-semibold uppercase tracking-[0.22em] text-lime-300">
               <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-lime-400" />
-              Platform Inspeksi Container
+              Container Inspection Platform
             </p>
 
             <h1 className="mt-5 text-[2.15rem] font-semibold leading-[1.16] tracking-tight text-white xl:text-[2.6rem]">
-              Inspeksi lebih cepat, hasil lebih terpercaya.
+              Faster inspections, more reliable results.
             </h1>
 
             <p className="mt-5 max-w-md text-sm leading-relaxed text-white/75 xl:text-base">
-              Catat temuan, unggah dokumentasi, dan terbitkan laporan inspeksi
-              dalam satu alur kerja.
+              Record findings, upload documentation, and issue inspection
+              reports in a single workflow.
             </p>
           </div>
 
@@ -183,16 +183,16 @@ const LoginPage = () => {
             <div className="mb-8">
               <p className="flex items-center gap-2.5 text-[0.68rem] font-semibold uppercase tracking-[0.22em] text-ink-muted">
                 <span aria-hidden="true" className="h-px w-6 bg-accent" />
-                Selamat datang
+                Welcome back
               </p>
 
               <h2 className="mt-4 text-[1.75rem] font-semibold tracking-tight text-ink sm:text-3xl">
-                Masuk ke portal inspeksi
+                Sign in to the inspection portal
               </h2>
 
               <p className="mt-2.5 text-sm leading-relaxed text-ink-muted">
-                Akses dashboard, riwayat survey, dan dokumentasi inspeksi
-                container Anda dalam satu tempat.
+                Access your dashboard, survey history, and container inspection
+                documentation in one place.
               </p>
             </div>
 
@@ -216,7 +216,7 @@ const LoginPage = () => {
                     type="text"
                     value={username}
                     onChange={(event) => setUsername(event.target.value)}
-                    placeholder="Masukkan username"
+                    placeholder="Enter your username"
                     autoComplete="username"
                     autoCapitalize="none"
                     spellCheck={false}
@@ -246,7 +246,7 @@ const LoginPage = () => {
                     type={showPassword ? "text" : "password"}
                     value={password}
                     onChange={(event) => setPassword(event.target.value)}
-                    placeholder="Masukkan password"
+                    placeholder="Enter your password"
                     autoComplete="current-password"
                     required
                     className="h-12 w-full rounded-xl border-2 border-line bg-page pl-11 pr-12 text-sm text-ink outline-none transition placeholder:text-ink-muted/50 focus:border-focus focus:ring-4 focus:ring-focus/15"
@@ -256,7 +256,7 @@ const LoginPage = () => {
                     type="button"
                     onClick={() => setShowPassword((visible) => !visible)}
                     aria-label={
-                      showPassword ? "Sembunyikan password" : "Tampilkan password"
+                      showPassword ? "Hide password" : "Show password"
                     }
                     aria-pressed={showPassword}
                     className="absolute right-1.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-ink-muted/70 transition hover:bg-line/10 hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-focus/40"
@@ -271,20 +271,20 @@ const LoginPage = () => {
                 disabled={isSubmitting}
                 className="h-14 w-full rounded-xl bg-primary text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover focus:outline-none focus-visible:ring-4 focus-visible:ring-focus/20 focus-visible:ring-offset-2 focus-visible:ring-offset-page disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {isSubmitting ? "Memproses…" : "Masuk"}
+                {isSubmitting ? "Signing in…" : "Sign in"}
               </button>
             </form>
 
             <p className="mt-5 flex items-center gap-2 text-[0.7rem] text-ink-muted">
               <ShieldCheckIcon />
-              Akses terbatas untuk pengguna terdaftar
+              Restricted access for registered users
             </p>
 
             <div className="mt-8 border-t border-line/15 pt-5">
               <p className="text-xs leading-relaxed text-ink-muted">
-                Belum memiliki akses?{" "}
+                Need access?{" "}
                 <span className="font-medium text-ink">
-                  Hubungi administrator CIS.
+                  Contact your CIS administrator.
                 </span>
               </p>
             </div>
