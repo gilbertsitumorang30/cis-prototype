@@ -40,7 +40,10 @@ const formatSurveyDate = (value: string) => {
   }).format(date);
 };
 
-const PAGE_SIZE = 10;
+const PAGE_SIZE_OPTIONS = [10, 25, 50, 100] as const;
+const DEFAULT_PAGE_SIZE = PAGE_SIZE_OPTIONS[0];
+
+type PageSize = (typeof PAGE_SIZE_OPTIONS)[number];
 
 const filterSelectClass =
   "h-9 rounded-lg border border-line/20 bg-page px-3 text-[0.8125rem] font-medium text-ink outline-none transition focus:border-focus focus:ring-2 focus:ring-focus/15";
@@ -326,13 +329,18 @@ const JobSurveyPage = () => {
       ? baseJobs
       : baseJobs.filter((job) => job.status === activeTab);
 
+  const rawPerPage = Number(searchParams.get("perPage") ?? DEFAULT_PAGE_SIZE);
+  const perPage: PageSize = PAGE_SIZE_OPTIONS.includes(rawPerPage as PageSize)
+    ? (rawPerPage as PageSize)
+    : DEFAULT_PAGE_SIZE;
+
   const rawPage = Number(searchParams.get("page") ?? "1");
   const requestedPage =
     Number.isFinite(rawPage) && rawPage >= 1 ? Math.floor(rawPage) : 1;
-  const totalPages = Math.max(1, Math.ceil(filteredJobs.length / PAGE_SIZE));
+  const totalPages = Math.max(1, Math.ceil(filteredJobs.length / perPage));
   const page = Math.min(requestedPage, totalPages);
-  const pageStart = (page - 1) * PAGE_SIZE;
-  const pageJobs = filteredJobs.slice(pageStart, pageStart + PAGE_SIZE);
+  const pageStart = (page - 1) * perPage;
+  const pageJobs = filteredJobs.slice(pageStart, pageStart + perPage);
 
   const countFor = (tab: Tab) =>
     tab === "All"
@@ -468,7 +476,7 @@ const JobSurveyPage = () => {
               Showing{" "}
               <span className="font-semibold text-ink">
                 {filteredJobs.length === 0 ? 0 : pageStart + 1}–
-                {Math.min(pageStart + PAGE_SIZE, filteredJobs.length)}
+                {Math.min(pageStart + perPage, filteredJobs.length)}
               </span>{" "}
               of {filteredJobs.length} jobs
             </span>
@@ -642,26 +650,51 @@ const JobSurveyPage = () => {
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-xs text-ink-muted">
-              Page {page} of {totalPages}
-            </p>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => goToPage(page - 1)}
-                disabled={page <= 1}
-                className="inline-flex h-9 items-center rounded-lg border border-line/20 bg-page px-4 text-[0.8125rem] font-medium text-ink transition-colors hover:bg-surface disabled:cursor-not-allowed disabled:opacity-50"
+            <label className="flex items-center gap-2 text-xs text-ink-muted">
+              Rows per page
+              <select
+                value={perPage}
+                onChange={(event) =>
+                  updateFilter(
+                    "perPage",
+                    event.target.value === String(DEFAULT_PAGE_SIZE)
+                      ? "All"
+                      : event.target.value,
+                  )
+                }
+                aria-label="Rows per page"
+                className="h-8 rounded-lg border border-line/20 bg-page px-2 text-xs font-medium text-ink outline-none transition focus:border-focus focus:ring-2 focus:ring-focus/15"
               >
-                Previous
-              </button>
-              <button
-                type="button"
-                onClick={() => goToPage(page + 1)}
-                disabled={page >= totalPages}
-                className="inline-flex h-9 items-center rounded-lg border border-line/20 bg-page px-4 text-[0.8125rem] font-medium text-ink transition-colors hover:bg-surface disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                Next
-              </button>
+                {PAGE_SIZE_OPTIONS.map((option) => (
+                  <option key={option} value={option}>
+                    {option}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <div className="flex flex-wrap items-center gap-3">
+              <p className="text-xs text-ink-muted">
+                Page {page} of {totalPages}
+              </p>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => goToPage(page - 1)}
+                  disabled={page <= 1}
+                  className="inline-flex h-9 items-center rounded-lg border border-line/20 bg-page px-4 text-[0.8125rem] font-medium text-ink transition-colors hover:bg-surface disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  Previous
+                </button>
+                <button
+                  type="button"
+                  onClick={() => goToPage(page + 1)}
+                  disabled={page >= totalPages}
+                  className="inline-flex h-9 items-center rounded-lg border border-line/20 bg-page px-4 text-[0.8125rem] font-medium text-ink transition-colors hover:bg-surface disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  Next
+                </button>
+              </div>
             </div>
           </div>
         </>
