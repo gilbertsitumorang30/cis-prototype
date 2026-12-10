@@ -16,7 +16,7 @@ import {
   sectionLabelClass,
   textareaClass,
 } from "./form-styles.ts";
-import { CloseIcon, PlusIcon, TrashIcon, UploadIcon } from "./icons.tsx";
+import { CloseIcon, PlusIcon, TrashIcon } from "./icons.tsx";
 
 interface ContainerRow {
   id: number;
@@ -24,12 +24,46 @@ interface ContainerRow {
   type: string;
 }
 
+export interface NewJobInput {
+  company: string;
+  client: string;
+  clientReference: string;
+  depot: string;
+  priority: string;
+  surveyDate: string;
+  pickupDate: string;
+  notes: string;
+  containers: { number: string; type: string }[];
+}
+
 const initialContainers: ContainerRow[] = [
   { id: 1, number: "", type: "ISO Tank" },
 ];
 
-const CreateJobDialog = ({ onClose }: { onClose: () => void }) => {
+const todayInput = () => new Date().toISOString().slice(0, 10);
+
+const CreateJobDialog = ({
+  onClose,
+  onCreate,
+}: {
+  onClose: () => void;
+  onCreate: (input: NewJobInput) => void;
+}) => {
   const [containers, setContainers] = useState<ContainerRow[]>(initialContainers);
+  const [form, setForm] = useState({
+    company: "TCSE",
+    client: clients[0],
+    clientReference: "",
+    depot: depots[0],
+    priority: "Normal",
+    surveyDate: todayInput(),
+    pickupDate: "",
+    notes: "",
+  });
+
+  const updateField = (field: keyof typeof form, value: string) => {
+    setForm((previous) => ({ ...previous, [field]: value }));
+  };
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -64,9 +98,30 @@ const CreateJobDialog = ({ onClose }: { onClose: () => void }) => {
     );
   };
 
-  const handlePrototypeAction = () => {
+  const handleCreate = () => {
+    const filled = containers
+      .map((container) => ({
+        number: container.number.trim(),
+        type: container.type,
+      }))
+      .filter((container) => container.number !== "");
+
+    if (filled.length === 0) {
+      toast.error("Add at least one container or tank number.");
+      return;
+    }
+
+    if (!form.surveyDate) {
+      toast.error("Survey date is required.");
+      return;
+    }
+
+    onCreate({ ...form, containers: filled });
+  };
+
+  const handleSaveDraft = () => {
     onClose();
-    toast("Prototype only — no data has been saved.");
+    toast("Draft saved locally — prototype only.");
   };
 
   return (
@@ -118,7 +173,12 @@ const CreateJobDialog = ({ onClose }: { onClose: () => void }) => {
                 <label htmlFor="company" className={labelClass}>
                   Company
                 </label>
-                <select id="company" className={inputClass} defaultValue="TCSE">
+                <select
+                  id="company"
+                  className={inputClass}
+                  value={form.company}
+                  onChange={(event) => updateField("company", event.target.value)}
+                >
                   {companies.map((company) => (
                     <option key={company}>{company}</option>
                   ))}
@@ -129,7 +189,12 @@ const CreateJobDialog = ({ onClose }: { onClose: () => void }) => {
                 <label htmlFor="client" className={labelClass}>
                   Client
                 </label>
-                <select id="client" className={inputClass}>
+                <select
+                  id="client"
+                  className={inputClass}
+                  value={form.client}
+                  onChange={(event) => updateField("client", event.target.value)}
+                >
                   {clients.map((client) => (
                     <option key={client}>{client}</option>
                   ))}
@@ -145,6 +210,10 @@ const CreateJobDialog = ({ onClose }: { onClose: () => void }) => {
                   type="text"
                   placeholder="e.g. HW260900164"
                   className={inputClass}
+                  value={form.clientReference}
+                  onChange={(event) =>
+                    updateField("clientReference", event.target.value)
+                  }
                 />
               </div>
 
@@ -152,7 +221,12 @@ const CreateJobDialog = ({ onClose }: { onClose: () => void }) => {
                 <label htmlFor="depot" className={labelClass}>
                   Depot
                 </label>
-                <select id="depot" className={inputClass}>
+                <select
+                  id="depot"
+                  className={inputClass}
+                  value={form.depot}
+                  onChange={(event) => updateField("depot", event.target.value)}
+                >
                   {depots.map((depot) => (
                     <option key={depot}>{depot}</option>
                   ))}
@@ -163,7 +237,12 @@ const CreateJobDialog = ({ onClose }: { onClose: () => void }) => {
                 <label htmlFor="priority" className={labelClass}>
                   Priority
                 </label>
-                <select id="priority" className={inputClass} defaultValue="Normal">
+                <select
+                  id="priority"
+                  className={inputClass}
+                  value={form.priority}
+                  onChange={(event) => updateField("priority", event.target.value)}
+                >
                   {priorities.map((priority) => (
                     <option key={priority}>{priority}</option>
                   ))}
@@ -174,14 +253,30 @@ const CreateJobDialog = ({ onClose }: { onClose: () => void }) => {
                 <label htmlFor="survey-date" className={labelClass}>
                   Survey date
                 </label>
-                <input id="survey-date" type="date" className={inputClass} />
+                <input
+                  id="survey-date"
+                  type="date"
+                  className={inputClass}
+                  value={form.surveyDate}
+                  onChange={(event) =>
+                    updateField("surveyDate", event.target.value)
+                  }
+                />
               </div>
 
               <div>
                 <label htmlFor="pickup-date" className={labelClass}>
                   Plan pick-up
                 </label>
-                <input id="pickup-date" type="date" className={inputClass} />
+                <input
+                  id="pickup-date"
+                  type="date"
+                  className={inputClass}
+                  value={form.pickupDate}
+                  onChange={(event) =>
+                    updateField("pickupDate", event.target.value)
+                  }
+                />
               </div>
 
               <div className="sm:col-span-2">
@@ -193,6 +288,8 @@ const CreateJobDialog = ({ onClose }: { onClose: () => void }) => {
                   rows={3}
                   placeholder="Add instructions or context for the surveyor..."
                   className={textareaClass}
+                  value={form.notes}
+                  onChange={(event) => updateField("notes", event.target.value)}
                 />
               </div>
             </div>
@@ -271,25 +368,6 @@ const CreateJobDialog = ({ onClose }: { onClose: () => void }) => {
               You can add multiple containers or tanks to a single job.
             </p>
           </section>
-
-          <section>
-            <h3 className={sectionLabelClass}>Client instruction</h3>
-
-            <label className="mt-3 flex cursor-pointer items-center gap-3 rounded-lg border border-dashed border-line/30 bg-page px-4 py-4 transition-colors hover:border-focus/40 hover:bg-surface">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-page text-ocean-700 ring-1 ring-line/10 dark:text-lime-300">
-                <UploadIcon className="h-5 w-5" />
-              </span>
-              <span className="min-w-0">
-                <span className="block text-sm font-medium text-ink">
-                  Upload instruction
-                </span>
-                <span className="block text-xs text-ink-muted">
-                  PDF, image, or Excel up to 10 MB
-                </span>
-              </span>
-              <input type="file" className="sr-only" />
-            </label>
-          </section>
         </div>
 
         <footer className="flex flex-col-reverse gap-2 border-t border-line/10 px-6 py-4 sm:flex-row sm:justify-end">
@@ -302,14 +380,14 @@ const CreateJobDialog = ({ onClose }: { onClose: () => void }) => {
           </button>
           <button
             type="button"
-            onClick={handlePrototypeAction}
+            onClick={handleSaveDraft}
             className={`${secondaryButtonClass} w-full sm:w-auto`}
           >
             Save as draft
           </button>
           <button
             type="button"
-            onClick={handlePrototypeAction}
+            onClick={handleCreate}
             className={`${primaryButtonClass} w-full sm:w-auto`}
           >
             Create job

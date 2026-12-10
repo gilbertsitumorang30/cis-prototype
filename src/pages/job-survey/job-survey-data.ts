@@ -27,6 +27,11 @@ export interface Job {
   submittedAt: string | null;
   completedAt: string | null;
   invoiced: boolean;
+  /** Extra fields captured by the create form (prototype only). */
+  clientReference?: string;
+  priority?: string;
+  notes?: string;
+  containers?: { number: string; type: string }[];
 }
 
 export interface Surveyor {

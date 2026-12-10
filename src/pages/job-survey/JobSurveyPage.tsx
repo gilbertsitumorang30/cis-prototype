@@ -5,7 +5,39 @@ import { jobs } from "./job-survey-data.ts";
 import { primaryButtonClass } from "./form-styles.ts";
 import { PlusIcon, SearchIcon, UserPlusIcon } from "./icons.tsx";
 import CreateJobDialog from "./CreateJobDialog.tsx";
+import type { NewJobInput } from "./CreateJobDialog.tsx";
 import AssignSurveyorDialog from "./AssignSurveyorDialog.tsx";
+
+const depotCities: Record<string, string> = {
+  "PT Mitra Jaya Bahari": "Jakarta",
+  "PT Duta Permata Enterprise": "Belawan",
+  "Kalog Depot": "Palembang",
+  "PT Kan Isotank Mandiri": "Belawan",
+  "PT AIMS": "Jakarta",
+  TRAS: "Jakarta",
+};
+
+const cityPrefixes: Record<string, string> = {
+  Jakarta: "ID-JKT",
+  Belawan: "ID-BLW",
+  Palembang: "ID-PLM",
+};
+
+const formatSurveyDate = (value: string) => {
+  if (!value) return "—";
+
+  const date = new Date(`${value}T00:00:00`);
+  if (Number.isNaN(date.getTime())) return value;
+
+  return new Intl.DateTimeFormat("en-GB", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  }).format(date);
+};
+
+/** Keeps created jobs alive while navigating between pages in this session. */
+let jobStore: Job[] = jobs;
 
 const tabs = [
   "All",
@@ -99,8 +131,66 @@ const JobSurveyPage = () => {
   const [assignJob, setAssignJob] = useState<Job | null>(null);
   const [activeTab, setActiveTab] = useState<Tab>("All");
   const [query, setQuery] = useState("");
+  const [jobList, setJobList] = useState<Job[]>(jobStore);
 
-  const filteredJobs = jobs.filter((job) => {
+  const handleCreateJob = (input: NewJobInput) => {
+    const city = depotCities[input.depot] ?? "Jakarta";
+    const prefix = cityPrefixes[city] ?? "ID-JKT";
+    const year = input.surveyDate
+      ? new Date(`${input.surveyDate}T00:00:00`).getFullYear()
+      : new Date().getFullYear();
+    const isTsi = input.company === "TSI";
+    const pattern = `${prefix}/${isTsi ? `TSI${year}` : `T${year}`}`;
+    const digits = isTsi ? 3 : 4;
+
+    const nextSequence =
+      jobList.reduce((highest, job) => {
+        if (!job.reference.startsWith(pattern)) return highest;
+        const sequence = Number(job.reference.slice(pattern.length));
+        return Number.isFinite(sequence)
+          ? Math.max(highest, sequence)
+          : highest;
+      }, 0) + 1;
+
+    const reference = `${pattern}${String(nextSequence).padStart(digits, "0")}`;
+    const job: Job = {
+      id: Date.now(),
+      reference,
+      client: input.client,
+      surveyType: input.containers.some(
+        (container) => container.type === "GP Container",
+      )
+        ? "ONH"
+        : "CLC",
+      depot: input.depot,
+      city,
+      units: input.containers.length,
+      completedUnits: 0,
+      surveyDate: formatSurveyDate(input.surveyDate),
+      surveyor: null,
+      status: "Unassigned",
+      createdAt: new Date().toISOString(),
+      assignedAt: null,
+      dueDate: input.pickupDate || input.surveyDate,
+      submittedAt: null,
+      completedAt: null,
+      invoiced: false,
+      clientReference: input.clientReference.trim() || undefined,
+      priority: input.priority,
+      notes: input.notes.trim() || undefined,
+      containers: input.containers,
+    };
+
+    const nextJobs = [job, ...jobList];
+    jobStore = nextJobs;
+    setJobList(nextJobs);
+    setActiveTab("All");
+    setQuery("");
+    setCreateOpen(false);
+    toast.success(`Job ${reference} created`);
+  };
+
+  const filteredJobs = jobList.filter((job) => {
     const matchesTab = activeTab === "All" || job.status === activeTab;
     const term = query.trim().toLowerCase();
     const matchesSearch =
@@ -114,8 +204,8 @@ const JobSurveyPage = () => {
 
   const countFor = (tab: Tab) =>
     tab === "All"
-      ? jobs.length
-      : jobs.filter((job) => job.status === tab).length;
+      ? jobList.length
+      : jobList.filter((job) => job.status === tab).length;
 
   return (
     <div className="space-y-6">
@@ -327,7 +417,12 @@ const JobSurveyPage = () => {
         </>
       )}
 
-      {createOpen && <CreateJobDialog onClose={() => setCreateOpen(false)} />}
+      {createOpen && (
+        <CreateJobDialog
+          onClose={() => setCreateOpen(false)}
+          onCreate={handleCreateJob}
+        />
+      )}
 
       {assignJob && (
         <AssignSurveyorDialog
