@@ -348,8 +348,8 @@ const JobSurveyPage = () => {
       : baseJobs.filter((job) => job.status === tab).length;
 
   return (
-    <div className="space-y-6">
-      <div className="z-20 space-y-4 border-b border-line/10 bg-page pb-4 lg:sticky lg:top-16">
+    <div className="space-y-6 lg:flex lg:h-[calc(100vh-8rem)] lg:flex-col lg:gap-4 lg:space-y-0">
+      <div className="space-y-4 border-b border-line/10 pb-4 lg:shrink-0">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-ink-muted">
@@ -495,6 +495,7 @@ const JobSurveyPage = () => {
       </div>
       </div>
 
+      <div className="lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1">
       {filteredJobs.length === 0 ? (
         <div className="rounded-lg border border-dashed border-line/25 bg-page px-6 py-14 text-center">
           <p className="text-sm font-semibold text-ink">
@@ -651,56 +652,60 @@ const JobSurveyPage = () => {
             ))}
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <label className="flex items-center gap-2 text-xs text-ink-muted">
-              Rows per page
-              <select
-                value={perPage}
-                onChange={(event) =>
-                  updateFilter(
-                    "perPage",
-                    event.target.value === String(DEFAULT_PAGE_SIZE)
-                      ? "All"
-                      : event.target.value,
-                  )
-                }
-                aria-label="Rows per page"
-                className="h-8 rounded-lg border border-line/20 bg-page px-2 text-xs font-medium text-ink outline-none transition focus:border-focus focus:ring-2 focus:ring-focus/15"
-              >
-                {PAGE_SIZE_OPTIONS.map((option) => (
-                  <option key={option} value={option}>
-                    {option}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <div className="flex flex-wrap items-center gap-3">
-              <p className="text-xs text-ink-muted">
-                Page {page} of {totalPages}
-              </p>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => goToPage(page - 1)}
-                  disabled={page <= 1}
-                  className="inline-flex h-9 items-center rounded-lg border border-line/20 bg-page px-4 text-[0.8125rem] font-medium text-ink transition-colors hover:bg-surface disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  Previous
-                </button>
-                <button
-                  type="button"
-                  onClick={() => goToPage(page + 1)}
-                  disabled={page >= totalPages}
-                  className="inline-flex h-9 items-center rounded-lg border border-line/20 bg-page px-4 text-[0.8125rem] font-medium text-ink transition-colors hover:bg-surface disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  Next
-                </button>
-              </div>
-            </div>
-          </div>
         </>
       )}
+      </div>
+
+      {filteredJobs.length > 0 ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 lg:shrink-0">
+          <label className="flex items-center gap-2 text-xs text-ink-muted">
+            Rows per page
+            <select
+              value={perPage}
+              onChange={(event) =>
+                updateFilter(
+                  "perPage",
+                  event.target.value === String(DEFAULT_PAGE_SIZE)
+                    ? "All"
+                    : event.target.value,
+                )
+              }
+              aria-label="Rows per page"
+              className="h-8 rounded-lg border border-line/20 bg-page px-2 text-xs font-medium text-ink outline-none transition focus:border-focus focus:ring-2 focus:ring-focus/15"
+            >
+              {PAGE_SIZE_OPTIONS.map((option) => (
+                <option key={option} value={option}>
+                  {option}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <div className="flex flex-wrap items-center gap-3">
+            <p className="text-xs text-ink-muted">
+              Page {page} of {totalPages}
+            </p>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => goToPage(page - 1)}
+                disabled={page <= 1}
+                className="inline-flex h-9 items-center rounded-lg border border-line/20 bg-page px-4 text-[0.8125rem] font-medium text-ink transition-colors hover:bg-surface disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Previous
+              </button>
+              <button
+                type="button"
+                onClick={() => goToPage(page + 1)}
+                disabled={page >= totalPages}
+                className="inline-flex h-9 items-center rounded-lg border border-line/20 bg-page px-4 text-[0.8125rem] font-medium text-ink transition-colors hover:bg-surface disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Next
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       {createOpen && (
         <CreateJobDialog
