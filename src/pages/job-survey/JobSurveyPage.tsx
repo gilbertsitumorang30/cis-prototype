@@ -349,7 +349,8 @@ const JobSurveyPage = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div className="z-20 space-y-4 border-b border-line/10 bg-page pb-4 lg:sticky lg:top-16">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-ink-muted">
             Operations
@@ -491,6 +492,7 @@ const JobSurveyPage = () => {
             ) : null}
           </div>
         </div>
+      </div>
       </div>
 
       {filteredJobs.length === 0 ? (
