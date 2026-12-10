@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import type { Job, JobStatus } from "./job-survey-data.ts";
-import { galleryPhotos } from "../photo-gallery/gallery-data.ts";
 import { primaryButtonClass } from "./form-styles.ts";
 import { PlusIcon, SearchIcon, UserPlusIcon } from "./icons.tsx";
 import CreateJobDialog from "./CreateJobDialog.tsx";
@@ -10,6 +9,8 @@ import type { NewJobInput } from "./CreateJobDialog.tsx";
 import AssignSurveyorDialog from "./AssignSurveyorDialog.tsx";
 import { JobStatusBadge } from "./JobStatusBadge.tsx";
 import { addJob, getJobs } from "./job-store.ts";
+import { getJobSearchValues } from "./job-search.ts";
+import JobCommandPalette from "./JobCommandPalette.tsx";
 
 const depotCities: Record<string, string> = {
   "PT Mitra Jaya Bahari": "Jakarta",
@@ -39,13 +40,7 @@ const formatSurveyDate = (value: string) => {
   }).format(date);
 };
 
-/** Container numbers come from the gallery so search can match unit numbers. */
-const containersByJob = new Map<string, string[]>();
-for (const photo of galleryPhotos) {
-  const list = containersByJob.get(photo.jobReference) ?? [];
-  if (!list.includes(photo.container)) list.push(photo.container);
-  containersByJob.set(photo.jobReference, list);
-}
+const PAGE_SIZE = 10;
 
 const filterSelectClass =
   "h-9 rounded-lg border border-line/20 bg-page px-3 text-[0.8125rem] font-medium text-ink outline-none transition focus:border-focus focus:ring-2 focus:ring-focus/15";
@@ -132,6 +127,7 @@ const JobSurveyPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const [createOpen, setCreateOpen] = useState(false);
   const [assignJob, setAssignJob] = useState<Job | null>(null);
+  const [paletteOpen, setPaletteOpen] = useState(false);
   const [jobList, setJobList] = useState<Job[]>(getJobs);
 
   const rawStatus = searchParams.get("status");
@@ -175,6 +171,7 @@ const JobSurveyPage = () => {
           const params = new URLSearchParams(previous);
           if (next) params.set("q", next);
           else params.delete("q");
+          params.delete("page");
           return params;
         },
         { replace: true },
@@ -184,16 +181,57 @@ const JobSurveyPage = () => {
     return () => window.clearTimeout(timer);
   }, [queryInput, searchParams, setSearchParams]);
 
+  // Ctrl/Cmd + K opens the command palette from anywhere on the page.
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setPaletteOpen(true);
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
+
   const updateFilter = (key: string, value: string) => {
     setSearchParams(
       (previous) => {
         const params = new URLSearchParams(previous);
         if (value === "All" || value === "") params.delete(key);
         else params.set(key, value);
+        if (key !== "page") params.delete("page");
         return params;
       },
       { replace: true },
     );
+  };
+
+  const goToPage = (next: number) => {
+    setSearchParams(
+      (previous) => {
+        const params = new URLSearchParams(previous);
+        if (next <= 1) params.delete("page");
+        else params.set("page", String(next));
+        return params;
+      },
+      { replace: true },
+    );
+  };
+
+  const handlePaletteSelect = (job: Job) => {
+    setPaletteOpen(false);
+
+    if (job.status === "Needs Review" || job.status === "Completed") {
+      navigate(`/job-survey/${job.id}`);
+      return;
+    }
+
+    setQueryInput(job.reference);
+    setSearchParams(new URLSearchParams({ q: job.reference }), {
+      replace: true,
+    });
   };
 
   const clearFilters = () => {
@@ -278,16 +316,7 @@ const JobSurveyPage = () => {
     const term = query.toLowerCase();
     if (term === "") return true;
 
-    const haystack = [
-      job.reference,
-      job.client,
-      job.depot,
-      job.city,
-      job.surveyor ?? "",
-      job.clientReference ?? "",
-      ...(job.containers?.map((container) => container.number) ?? []),
-      ...(containersByJob.get(job.reference) ?? []),
-    ];
+    const haystack = getJobSearchValues(job);
 
     return haystack.some((value) => value.toLowerCase().includes(term));
   });
@@ -296,6 +325,14 @@ const JobSurveyPage = () => {
     activeTab === "All"
       ? baseJobs
       : baseJobs.filter((job) => job.status === activeTab);
+
+  const rawPage = Number(searchParams.get("page") ?? "1");
+  const requestedPage =
+    Number.isFinite(rawPage) && rawPage >= 1 ? Math.floor(rawPage) : 1;
+  const totalPages = Math.max(1, Math.ceil(filteredJobs.length / PAGE_SIZE));
+  const page = Math.min(requestedPage, totalPages);
+  const pageStart = (page - 1) * PAGE_SIZE;
+  const pageJobs = filteredJobs.slice(pageStart, pageStart + PAGE_SIZE);
 
   const countFor = (tab: Tab) =>
     tab === "All"
@@ -368,8 +405,16 @@ const JobSurveyPage = () => {
               onChange={(event) => setQueryInput(event.target.value)}
               placeholder="Search jobs, containers, order no..."
               aria-label="Search jobs"
-              className="h-9 w-full rounded-lg border border-line/20 bg-page pl-9 pr-3 text-[0.8125rem] text-ink outline-none transition placeholder:text-ink-muted/50 focus:border-focus focus:ring-2 focus:ring-focus/15"
+              className="h-9 w-full rounded-lg border border-line/20 bg-page pl-9 pr-16 text-[0.8125rem] text-ink outline-none transition placeholder:text-ink-muted/50 focus:border-focus focus:ring-2 focus:ring-focus/15"
             />
+            <button
+              type="button"
+              onClick={() => setPaletteOpen(true)}
+              aria-label="Open job search palette"
+              className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded border border-line/20 bg-surface px-1.5 py-0.5 text-[0.6rem] font-medium text-ink-muted transition-colors hover:text-ink"
+            >
+              Ctrl K
+            </button>
           </div>
         </div>
 
@@ -422,9 +467,10 @@ const JobSurveyPage = () => {
             <span>
               Showing{" "}
               <span className="font-semibold text-ink">
-                {filteredJobs.length}
+                {filteredJobs.length === 0 ? 0 : pageStart + 1}–
+                {Math.min(pageStart + PAGE_SIZE, filteredJobs.length)}
               </span>{" "}
-              of {jobList.length} jobs
+              of {filteredJobs.length} jobs
             </span>
             {hasFilters ? (
               <button
@@ -479,7 +525,7 @@ const JobSurveyPage = () => {
                 </thead>
 
                 <tbody className="divide-y divide-line/10">
-                  {filteredJobs.map((job) => {
+                  {pageJobs.map((job) => {
                     const progress = progressPercent(job);
 
                     return (
@@ -545,7 +591,7 @@ const JobSurveyPage = () => {
           </div>
 
           <div className="grid gap-4 md:grid-cols-2 xl:hidden">
-            {filteredJobs.map((job) => (
+            {pageJobs.map((job) => (
               <div
                 key={job.id}
                 className="rounded-lg border border-line/15 bg-page p-4"
@@ -594,6 +640,30 @@ const JobSurveyPage = () => {
               </div>
             ))}
           </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-xs text-ink-muted">
+              Page {page} of {totalPages}
+            </p>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => goToPage(page - 1)}
+                disabled={page <= 1}
+                className="inline-flex h-9 items-center rounded-lg border border-line/20 bg-page px-4 text-[0.8125rem] font-medium text-ink transition-colors hover:bg-surface disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Previous
+              </button>
+              <button
+                type="button"
+                onClick={() => goToPage(page + 1)}
+                disabled={page >= totalPages}
+                className="inline-flex h-9 items-center rounded-lg border border-line/20 bg-page px-4 text-[0.8125rem] font-medium text-ink transition-colors hover:bg-surface disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Next
+              </button>
+            </div>
+          </div>
         </>
       )}
 
@@ -608,6 +678,14 @@ const JobSurveyPage = () => {
         <AssignSurveyorDialog
           job={assignJob}
           onClose={() => setAssignJob(null)}
+        />
+      )}
+
+      {paletteOpen && (
+        <JobCommandPalette
+          jobs={jobList}
+          onSelect={handlePaletteSelect}
+          onClose={() => setPaletteOpen(false)}
         />
       )}
     </div>
