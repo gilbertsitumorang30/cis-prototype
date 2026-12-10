@@ -5,14 +5,14 @@ import cisLogo from "../assets/cis-logo.png";
 import cisLogoWhite from "../assets/cis-logo-white.png";
 import { clearToken } from "../utils/token.ts";
 
-const iconClass = "h-4 w-4 shrink-0";
+const iconClass = "h-[17px] w-[17px] shrink-0";
 
 const GridIcon = () => (
   <svg
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    strokeWidth={1.8}
+    strokeWidth={1.6}
     strokeLinecap="round"
     strokeLinejoin="round"
     aria-hidden="true"
@@ -30,7 +30,7 @@ const TankIcon = () => (
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    strokeWidth={1.8}
+    strokeWidth={1.6}
     strokeLinecap="round"
     strokeLinejoin="round"
     aria-hidden="true"
@@ -46,7 +46,7 @@ const HistoryIcon = () => (
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    strokeWidth={1.8}
+    strokeWidth={1.6}
     strokeLinecap="round"
     strokeLinejoin="round"
     aria-hidden="true"
@@ -62,7 +62,7 @@ const PhotoIcon = () => (
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    strokeWidth={1.8}
+    strokeWidth={1.6}
     strokeLinecap="round"
     strokeLinejoin="round"
     aria-hidden="true"
@@ -79,7 +79,7 @@ const ReportIcon = () => (
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    strokeWidth={1.8}
+    strokeWidth={1.6}
     strokeLinecap="round"
     strokeLinejoin="round"
     aria-hidden="true"
@@ -95,7 +95,7 @@ const UsersIcon = () => (
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    strokeWidth={1.8}
+    strokeWidth={1.6}
     strokeLinecap="round"
     strokeLinejoin="round"
     aria-hidden="true"
@@ -112,7 +112,7 @@ const SettingsIcon = () => (
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    strokeWidth={1.8}
+    strokeWidth={1.6}
     strokeLinecap="round"
     strokeLinejoin="round"
     aria-hidden="true"
@@ -128,7 +128,7 @@ const ClipboardIcon = () => (
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    strokeWidth={1.8}
+    strokeWidth={1.6}
     strokeLinecap="round"
     strokeLinejoin="round"
     aria-hidden="true"
@@ -145,7 +145,7 @@ const ClipboardCheckIcon = () => (
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    strokeWidth={1.8}
+    strokeWidth={1.6}
     strokeLinecap="round"
     strokeLinejoin="round"
     aria-hidden="true"
@@ -162,7 +162,7 @@ const CalendarIcon = () => (
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    strokeWidth={1.8}
+    strokeWidth={1.6}
     strokeLinecap="round"
     strokeLinejoin="round"
     aria-hidden="true"
@@ -178,7 +178,7 @@ const ReceiptIcon = () => (
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    strokeWidth={1.8}
+    strokeWidth={1.6}
     strokeLinecap="round"
     strokeLinejoin="round"
     aria-hidden="true"
@@ -194,7 +194,7 @@ const WalletIcon = () => (
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    strokeWidth={1.8}
+    strokeWidth={1.6}
     strokeLinecap="round"
     strokeLinejoin="round"
     aria-hidden="true"
@@ -210,7 +210,7 @@ const BuildingIcon = () => (
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    strokeWidth={1.8}
+    strokeWidth={1.6}
     strokeLinecap="round"
     strokeLinejoin="round"
     aria-hidden="true"
@@ -227,7 +227,7 @@ const WarehouseIcon = () => (
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    strokeWidth={1.8}
+    strokeWidth={1.6}
     strokeLinecap="round"
     strokeLinejoin="round"
     aria-hidden="true"
@@ -243,7 +243,7 @@ const UserCheckIcon = () => (
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    strokeWidth={1.8}
+    strokeWidth={1.6}
     strokeLinecap="round"
     strokeLinejoin="round"
     aria-hidden="true"
@@ -260,7 +260,7 @@ const TagIcon = () => (
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    strokeWidth={1.8}
+    strokeWidth={1.6}
     strokeLinecap="round"
     strokeLinejoin="round"
     aria-hidden="true"
@@ -276,7 +276,7 @@ const WrenchIcon = () => (
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    strokeWidth={1.8}
+    strokeWidth={1.6}
     strokeLinecap="round"
     strokeLinejoin="round"
     aria-hidden="true"
@@ -291,7 +291,7 @@ const LayoutIcon = () => (
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    strokeWidth={1.8}
+    strokeWidth={1.6}
     strokeLinecap="round"
     strokeLinejoin="round"
     aria-hidden="true"
@@ -307,7 +307,7 @@ const ShieldIcon = () => (
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    strokeWidth={1.8}
+    strokeWidth={1.6}
     strokeLinecap="round"
     strokeLinejoin="round"
     aria-hidden="true"
@@ -323,7 +323,7 @@ const MenuIcon = () => (
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    strokeWidth={1.8}
+    strokeWidth={1.6}
     strokeLinecap="round"
     strokeLinejoin="round"
     aria-hidden="true"
@@ -338,7 +338,7 @@ const LogoutIcon = () => (
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    strokeWidth={1.8}
+    strokeWidth={1.6}
     strokeLinecap="round"
     strokeLinejoin="round"
     aria-hidden="true"
@@ -354,7 +354,7 @@ const ChevronLeftIcon = () => (
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    strokeWidth={1.8}
+    strokeWidth={1.6}
     strokeLinecap="round"
     strokeLinejoin="round"
     aria-hidden="true"
@@ -370,7 +370,7 @@ const ChevronRightIcon = () => (
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    strokeWidth={1.8}
+    strokeWidth={1.6}
     strokeLinecap="round"
     strokeLinejoin="round"
     aria-hidden="true"
@@ -446,7 +446,7 @@ const navSections: { label: string; items: NavEntry[] }[] = [
 ];
 
 const itemBase =
-  "relative flex h-10 w-full items-center gap-2.5 rounded-lg px-3 text-[0.8125rem] font-medium transition-colors";
+  "relative flex h-9 w-full items-center gap-2.5 rounded-lg px-3 text-xs font-medium transition-colors";
 
 const Sidebar = ({
   open,
@@ -466,7 +466,7 @@ const Sidebar = ({
     } ${open ? "translate-x-0 visible" : "-translate-x-full invisible"}`}
   >
     <div
-      className={`flex h-16 items-center gap-3 border-b border-line/15 bg-linear-to-b from-ocean-50/70 to-transparent px-6 dark:from-ocean-900/40 ${
+      className={`flex h-16 items-center gap-3 border-b border-line/10 bg-page px-6 ${
         collapsed ? "lg:justify-center lg:px-0" : ""
       }`}
     >
@@ -481,7 +481,7 @@ const Sidebar = ({
         className="hidden h-auto w-11 shrink-0 dark:block"
       />
       <span
-        className={`text-[0.63rem] font-bold uppercase leading-[1.45] tracking-[0.12em] text-ink-muted ${
+        className={`text-[0.78rem] font-semibold leading-[1.35] text-ink ${
           collapsed ? "lg:hidden" : ""
         }`}
       >
@@ -493,15 +493,15 @@ const Sidebar = ({
 
     <nav
       aria-label="Main navigation"
-      className="flex-1 space-y-3 overflow-y-auto px-4 pb-4 pt-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      className="flex-1 space-y-4 overflow-y-auto px-4 pb-4 pt-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
       {navSections.map((section, sectionIndex) => (
         <div
           key={section.label}
-          className={sectionIndex > 0 ? "border-t border-line/10 pt-3" : ""}
+          className={sectionIndex > 0 ? "pt-3" : ""}
         >
           <p
-            className={`px-3 pb-1.5 text-[0.63rem] font-semibold uppercase tracking-[0.16em] text-ink-muted/70 ${
+            className={`px-3 pb-1.5 text-[0.6875rem] font-medium text-ink-muted ${
               collapsed ? "lg:hidden" : ""
             }`}
           >
@@ -523,19 +523,13 @@ const Sidebar = ({
                       collapsed ? "lg:justify-center lg:gap-0 lg:px-0" : ""
                     } ${
                       isActive
-                        ? "bg-ocean-50 text-ocean-700 dark:bg-lime-500/10 dark:text-lime-300"
-                        : "text-ink-muted hover:bg-surface hover:text-ink"
+                        ? "bg-surface text-ink dark:bg-surface dark:text-ink"
+                        : "text-ink-muted hover:bg-surface/60 hover:text-ink"
                     }`
                   }
                 >
-                  {({ isActive }) => (
+                  {() => (
                     <>
-                      <span
-                        aria-hidden="true"
-                        className={`absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-accent transition-opacity ${
-                          isActive ? "opacity-100" : "opacity-0"
-                        } ${collapsed ? "lg:hidden" : ""}`}
-                      />
                       {item.icon}
                       <span className={`truncate ${collapsed ? "lg:hidden" : ""}`}>
                         {item.label}
@@ -550,7 +544,7 @@ const Sidebar = ({
                   disabled
                   aria-label={item.label}
                   title={`${item.label} — coming soon`}
-                  className={`${itemBase} cursor-not-allowed text-ink-muted/50 ${
+                  className={`${itemBase} cursor-not-allowed text-ink-muted/55 ${
                     collapsed ? "lg:justify-center lg:gap-0 lg:px-0" : ""
                   }`}
                 >

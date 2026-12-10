@@ -80,13 +80,13 @@ const PhotoLightbox = ({
     >
       <div
         onClick={(event) => event.stopPropagation()}
-        className="relative flex max-h-[92vh] w-full max-w-6xl flex-col overflow-y-auto rounded-2xl bg-page shadow-2xl lg:flex-row lg:overflow-hidden"
+        className="relative flex max-h-[92vh] w-full max-w-6xl flex-col overflow-y-auto rounded-lg bg-page lg:flex-row lg:overflow-hidden"
       >
         <button
           type="button"
           onClick={onClose}
           aria-label="Close preview"
-          className="absolute right-3 top-3 z-20 flex h-9 w-9 items-center justify-center rounded-full bg-cis-charcoal/70 text-white backdrop-blur transition-colors hover:bg-cis-charcoal/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+          className="absolute right-3 top-3 z-20 flex h-9 w-9 items-center justify-center rounded-lg bg-cis-charcoal/70 text-white backdrop-blur transition-colors hover:bg-cis-charcoal/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
         >
           <CloseIcon className="h-5 w-5" />
         </button>
@@ -183,7 +183,7 @@ const PhotoLightbox = ({
           <a
             href={photo.src}
             download={filename}
-            className="mt-6 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary-hover focus:outline-none focus-visible:ring-4 focus-visible:ring-focus/20"
+            className="mt-6 inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 text-[0.8125rem] font-medium text-primary-foreground transition-colors hover:bg-primary-hover focus:outline-none focus-visible:ring-4 focus-visible:ring-focus/20"
           >
             <DownloadIcon />
             Download photo
@@ -192,7 +192,7 @@ const PhotoLightbox = ({
           <button
             type="button"
             onClick={() => downloadSurveyPhotos(photos)}
-            className="mt-2 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-line/20 bg-page px-4 text-sm font-semibold text-ink transition-colors hover:bg-surface focus:outline-none focus-visible:ring-4 focus-visible:ring-focus/20"
+            className="mt-2 inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-line/20 bg-page px-4 text-[0.8125rem] font-medium text-ink transition-colors hover:bg-surface focus:outline-none focus-visible:ring-4 focus-visible:ring-focus/20"
           >
             <DownloadIcon />
             Download survey ({photos.length})

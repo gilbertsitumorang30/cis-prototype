@@ -7,32 +7,28 @@ import {
   getDashboardSummary,
 } from "./dashboard-data.ts";
 import {
-  ActivityIcon,
   AlertTriangleIcon,
   ArrowRightIcon,
-  CheckCircleIcon,
-  ClipboardCheckIcon,
   ClockIcon,
-  ReceiptIcon,
-  TrendIcon,
   UserPlusIcon,
 } from "./icons.tsx";
 
+const cardClass = "rounded-lg border border-line/15 bg-page dark:bg-surface";
+const chipClass =
+  "rounded-md bg-surface px-2 py-1 text-[0.65rem] font-medium text-ink-muted dark:bg-page";
+
 const statusStyles: Record<JobStatus, string> = {
-  Unassigned: "bg-warn-soft text-warn",
-  Assigned:
-    "bg-ocean-100 text-ocean-700 dark:bg-ocean-800/60 dark:text-ocean-100",
-  "In Progress":
-    "bg-lime-100 text-lime-800 dark:bg-lime-500/15 dark:text-lime-300",
-  "Needs Review": "bg-warn-soft text-warn",
-  Completed: "bg-pass-soft text-pass",
+  Unassigned: "bg-cis-gray text-white",
+  Assigned: "bg-cis-ocean text-white",
+  "In Progress": "bg-lime-800 text-white",
+  "Needs Review": "bg-amber-700 text-white",
+  Completed: "bg-cis-pass-light text-white",
 };
 
 const StatusBadge = ({ status }: { status: JobStatus }) => (
   <span
-    className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[0.62rem] font-semibold ${statusStyles[status]}`}
+    className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-md px-2.5 py-1 text-[0.62rem] font-semibold ${statusStyles[status]}`}
   >
-    <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-current" />
     {status}
   </span>
 );
@@ -80,18 +76,11 @@ const DashboardPage = () => {
         summary.awaitingAssignment.count === 0
           ? "Queue is clear"
           : `Oldest waiting ${ageLabel(summary.awaitingAssignment.oldestDays)}`,
-      icon: <UserPlusIcon />,
-      tone: "bg-warn-soft text-warn",
-      bar: "bg-warn",
     },
     {
       label: "In progress",
       value: summary.inProgress.count,
       hint: `${summary.inProgress.completedUnits} of ${summary.inProgress.totalUnits} units surveyed`,
-      icon: <ActivityIcon />,
-      tone:
-        "bg-ocean-100 text-ocean-700 dark:bg-ocean-800/60 dark:text-ocean-100",
-      bar: "bg-ocean-400",
     },
     {
       label: "Awaiting review",
@@ -100,18 +89,11 @@ const DashboardPage = () => {
         summary.awaitingReview.count === 0
           ? "Nothing to review"
           : `Oldest waiting ${ageLabel(summary.awaitingReview.oldestDays)}`,
-      icon: <ClipboardCheckIcon />,
-      tone:
-        "bg-lime-100 text-lime-800 dark:bg-lime-500/15 dark:text-lime-300",
-      bar: "bg-lime-500",
     },
     {
       label: "Completed this month",
       value: summary.completedThisMonth.count,
       hint: `${summary.completedThisMonth.units} units · ${summary.completedThisMonth.clc} CLC · ${summary.completedThisMonth.testing} Testing`,
-      icon: <CheckCircleIcon />,
-      tone: "bg-pass-soft text-pass",
-      bar: "bg-pass",
     },
   ];
 
@@ -133,17 +115,17 @@ const DashboardPage = () => {
           <p className="text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-ink-muted">
             Overview
           </p>
-          <h2 className="mt-2 text-2xl font-semibold tracking-tight text-ink">
+          <h2 className="mt-1.5 text-2xl font-semibold tracking-tight text-ink">
             Operational dashboard
           </h2>
-          <p className="mt-1.5 text-sm text-ink-muted">
+          <p className="mt-1 text-sm text-ink-muted">
             As of {summary.today} · CLC and periodical testing
           </p>
         </div>
 
         <Link
           to="/job-survey"
-          className="inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary-hover focus:outline-none focus-visible:ring-4 focus-visible:ring-focus/20"
+          className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-[0.8125rem] font-medium text-primary-foreground transition-colors hover:bg-primary-hover focus:outline-none focus-visible:ring-4 focus-visible:ring-focus/20"
         >
           Open job survey
           <ArrowRightIcon className="h-4 w-4" />
@@ -152,55 +134,28 @@ const DashboardPage = () => {
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {kpis.map((kpi) => (
-          <div
-            key={kpi.label}
-            className="relative overflow-hidden rounded-2xl bg-surface p-5 shadow-sm ring-1 ring-line/10"
-          >
-            <span
-              aria-hidden="true"
-              className={`absolute inset-x-0 top-0 h-1 ${kpi.bar}`}
-            />
-
-            <div className="relative">
-              <div className="flex items-start justify-between gap-3">
-                <p className="text-xs font-medium text-ink-muted">
-                  {kpi.label}
-                </p>
-                <span
-                  aria-hidden="true"
-                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg shadow-sm ${kpi.tone}`}
-                >
-                  {kpi.icon}
-                </span>
-              </div>
-
-              <p className="mt-3 text-3xl font-semibold tracking-tight text-ink">
-                {kpi.value}
-              </p>
-
-              <p className="mt-1 text-[0.7rem] text-ink-muted">{kpi.hint}</p>
-            </div>
+          <div key={kpi.label} className={`${cardClass} p-5`}>
+            <p className="text-[0.8125rem] font-medium text-ink-muted">
+              {kpi.label}
+            </p>
+            <p className="mt-2 text-[1.75rem] font-semibold leading-none tracking-tight text-ink">
+              {kpi.value}
+            </p>
+            <p className="mt-2 text-xs text-ink-muted">{kpi.hint}</p>
           </div>
         ))}
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
-        <section className="overflow-hidden rounded-2xl bg-surface shadow-sm ring-1 ring-line/10 lg:col-span-2">
+        <section className={`${cardClass} overflow-hidden lg:col-span-2`}>
           <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line/10 px-5 py-4">
-            <div className="flex items-start gap-3">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-warn-soft text-warn">
-                <AlertTriangleIcon className="h-4 w-4" />
-              </span>
-              <div>
-                <h3 className="text-sm font-semibold text-ink">
-                  Needs attention
-                </h3>
-                <p className="mt-0.5 text-xs text-ink-muted">
-                  Overdue jobs, unassigned work and reviews waiting.
-                </p>
-              </div>
+            <div>
+              <h3 className="text-sm font-semibold text-ink">Needs attention</h3>
+              <p className="mt-0.5 text-xs text-ink-muted">
+                Overdue jobs, unassigned work and reviews waiting.
+              </p>
             </div>
-            <span className="rounded-full bg-warn-soft px-2.5 py-1 text-[0.62rem] font-semibold text-warn">
+            <span className={chipClass}>
               {summary.attention.length} open
             </span>
           </div>
@@ -228,9 +183,9 @@ const DashboardPage = () => {
                     </p>
                   </div>
 
-                  <div className="flex items-center gap-3 sm:justify-end">
+                  <div className="flex items-center gap-3 sm:w-56 sm:justify-between">
                     <span
-                      className={`inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-medium ${severityStyles[severity]}`}
+                      className={`inline-flex items-center gap-1.5 whitespace-nowrap text-left text-xs font-medium ${severityStyles[severity]}`}
                     >
                       <SeverityIcon severity={severity} />
                       {reason}
@@ -238,7 +193,7 @@ const DashboardPage = () => {
 
                     <Link
                       to="/job-survey"
-                      className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg px-2.5 text-xs font-semibold text-ocean-700 transition-colors hover:bg-ocean-50 dark:text-lime-300 dark:hover:bg-lime-500/10"
+                      className="inline-flex h-8 shrink-0 items-center gap-1 rounded-md px-2.5 text-xs font-medium text-ink-muted transition-colors hover:bg-surface hover:text-ink"
                     >
                       {actionLabel}
                       <ArrowRightIcon className="h-3 w-3" />
@@ -250,21 +205,10 @@ const DashboardPage = () => {
           )}
         </section>
 
-        <section className="relative self-start overflow-hidden rounded-2xl bg-surface p-5 shadow-sm ring-1 ring-line/10">
-          <span
-            aria-hidden="true"
-            className="absolute inset-x-0 top-0 h-1 bg-pass"
-          />
-
-          <div className="relative">
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <h3 className="text-sm font-semibold text-ink">This month</h3>
-              <p className="mt-0.5 text-xs text-ink-muted">Completion summary.</p>
-            </div>
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-pass-soft text-pass">
-              <CheckCircleIcon className="h-4 w-4" />
-            </span>
+        <section className={`${cardClass} p-5`}>
+          <div>
+            <h3 className="text-sm font-semibold text-ink">This month</h3>
+            <p className="mt-0.5 text-xs text-ink-muted">Completion summary.</p>
           </div>
 
           <dl className="mt-4 space-y-3 text-xs">
@@ -303,7 +247,7 @@ const DashboardPage = () => {
               </span>
             </div>
 
-            <div className="mt-2 flex h-2 overflow-hidden rounded-full bg-surface ring-1 ring-line/10">
+            <div className="mt-2 flex h-1.5 overflow-hidden rounded-full bg-surface">
               <span
                 aria-hidden="true"
                 className="bg-ocean-500 dark:bg-ocean-400"
@@ -329,12 +273,11 @@ const DashboardPage = () => {
           <p className="mt-4 border-t border-line/10 pt-3 text-[0.65rem] leading-relaxed text-ink-muted/80">
             Counted from jobs completed between the 1st and today.
           </p>
-          </div>
         </section>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
-        <section className="rounded-2xl bg-surface p-5 shadow-sm ring-1 ring-line/10 lg:col-span-2">
+        <section className={`${cardClass} p-5 lg:col-span-2`}>
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
               <h3 className="text-sm font-semibold text-ink">
@@ -344,13 +287,12 @@ const DashboardPage = () => {
                 Jobs grouped by survey date, last 6 months.
               </p>
             </div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-surface px-2.5 py-1 text-[0.62rem] font-medium text-ink-muted ring-1 ring-line/10">
-              <TrendIcon className="h-3.5 w-3.5" />
+            <span className={chipClass}>
               {trendTotal} jobs
             </span>
           </div>
 
-          <div className="mt-5 grid grid-cols-6 gap-2 sm:gap-4">
+          <div className="mt-6 grid grid-cols-6 gap-2 sm:gap-4">
             {summary.trend.map((point, index) => {
               const isCurrent = index === summary.trend.length - 1;
               const height =
@@ -368,14 +310,14 @@ const DashboardPage = () => {
                     {point.count}
                   </span>
 
-                  <div className="flex h-32 w-full items-end rounded-lg bg-ocean-50 dark:bg-ocean-900/40">
+                  <div className="flex h-28 w-full items-end">
                     <div
                       title={`${point.count} jobs in ${point.label}`}
                       style={{ height: `${height}%` }}
-                      className={`w-full rounded-lg transition-[height] duration-300 ${
+                      className={`w-full rounded-t-md transition-[height] duration-300 ${
                         isCurrent
                           ? "bg-ocean-600 dark:bg-lime-400"
-                          : "bg-ocean-300 dark:bg-ocean-600"
+                          : "bg-ocean-200 dark:bg-ocean-700"
                       }`}
                     />
                   </div>
@@ -395,29 +337,18 @@ const DashboardPage = () => {
           </div>
         </section>
 
-        <section className="relative overflow-hidden rounded-2xl bg-surface p-5 shadow-sm ring-1 ring-line/10">
-          <span
-            aria-hidden="true"
-            className="absolute inset-x-0 top-0 h-1 bg-lime-500"
-          />
-
-          <div className="relative">
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <h3 className="text-sm font-semibold text-ink">Billing</h3>
-              <p className="mt-0.5 text-xs text-ink-muted">
-                Completed work not yet invoiced.
-              </p>
-            </div>
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-lime-100 text-lime-700 dark:bg-lime-500/15 dark:text-lime-300">
-              <ReceiptIcon className="h-4 w-4" />
-            </span>
+        <section className={`${cardClass} p-5`}>
+          <div>
+            <h3 className="text-sm font-semibold text-ink">Billing</h3>
+            <p className="mt-0.5 text-xs text-ink-muted">
+              Completed work not yet invoiced.
+            </p>
           </div>
 
-          <p className="mt-4 text-3xl font-semibold tracking-tight text-ink">
+          <p className="mt-4 text-[1.75rem] font-semibold leading-none tracking-tight text-ink">
             {summary.unbilled.jobs}
           </p>
-          <p className="text-[0.7rem] text-ink-muted">
+          <p className="mt-2 text-xs text-ink-muted">
             unbilled completed {summary.unbilled.jobs === 1 ? "job" : "jobs"}
           </p>
 
@@ -454,21 +385,15 @@ const DashboardPage = () => {
             Rates from the sample invoices: Rp 150,000 per CLC unit, USD 100
             per testing unit.
           </p>
-          </div>
         </section>
       </div>
 
-      <section className="overflow-hidden rounded-2xl bg-surface shadow-sm ring-1 ring-line/10">
-        <div className="flex items-start gap-3 border-b border-line/10 px-5 py-4">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-ocean-100 text-ocean-700 dark:bg-ocean-800/60 dark:text-ocean-100">
-            <ActivityIcon className="h-4 w-4" />
-          </span>
-          <div>
-            <h3 className="text-sm font-semibold text-ink">Recent activity</h3>
-            <p className="mt-0.5 text-xs text-ink-muted">
-              Latest job and survey events across the pipeline.
-            </p>
-          </div>
+      <section className={`${cardClass} overflow-hidden`}>
+        <div className="border-b border-line/10 px-5 py-4">
+          <h3 className="text-sm font-semibold text-ink">Recent activity</h3>
+          <p className="mt-0.5 text-xs text-ink-muted">
+            Latest job and survey events across the pipeline.
+          </p>
         </div>
 
         <ul className="grid gap-x-8 px-5 sm:grid-cols-2">

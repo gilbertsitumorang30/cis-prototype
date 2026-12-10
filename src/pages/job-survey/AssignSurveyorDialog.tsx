@@ -53,7 +53,7 @@ const AssignSurveyorDialog = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby="assign-surveyor-title"
-        className="relative flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl bg-page shadow-2xl"
+        className="relative flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-lg border border-line/15 bg-page shadow-xl"
       >
         <header className="flex items-start justify-between gap-4 border-b border-line/10 px-6 py-5">
           <div>
@@ -82,7 +82,7 @@ const AssignSurveyorDialog = ({
         </header>
 
         <div className="flex-1 space-y-6 overflow-y-auto px-6 py-5">
-          <div className="rounded-xl bg-surface p-4 ring-1 ring-line/10">
+          <div className="rounded-lg border border-line/15 bg-surface p-4">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="truncate text-sm font-semibold text-ink">
@@ -132,7 +132,7 @@ const AssignSurveyorDialog = ({
                     type="button"
                     onClick={() => setSelected(surveyor.id)}
                     aria-pressed={isSelected}
-                    className={`flex w-full items-center gap-3 rounded-xl border p-3 text-left transition-colors ${
+                    className={`flex w-full items-center gap-3 rounded-lg border p-3 text-left transition-colors ${
                       isSelected
                         ? "border-ocean-400 bg-ocean-50 dark:border-lime-400/50 dark:bg-lime-500/10"
                         : "border-line/15 hover:bg-surface"
@@ -152,10 +152,10 @@ const AssignSurveyorDialog = ({
                     </span>
 
                     <span
-                      className={`shrink-0 rounded-full px-2 py-1 text-[0.62rem] font-semibold ${
+                      className={`shrink-0 rounded-md px-2 py-1 text-[0.62rem] font-semibold ${
                         surveyor.available
-                          ? "bg-pass-soft text-pass"
-                          : "bg-warn-soft text-warn"
+                          ? "bg-cis-pass-light text-white"
+                          : "bg-amber-700 text-white"
                       }`}
                     >
                       {surveyor.available ? "Available" : "Busy"}

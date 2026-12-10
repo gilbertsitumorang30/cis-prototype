@@ -19,13 +19,11 @@ const tabs = [
 type Tab = (typeof tabs)[number];
 
 const statusStyles: Record<JobStatus, string> = {
-  Unassigned: "bg-warn-soft text-warn",
-  Assigned:
-    "bg-ocean-100 text-ocean-700 dark:bg-ocean-800/60 dark:text-ocean-100",
-  "In Progress":
-    "bg-lime-100 text-lime-800 dark:bg-lime-500/15 dark:text-lime-300",
-  "Needs Review": "bg-warn-soft text-warn",
-  Completed: "bg-pass-soft text-pass",
+  Unassigned: "bg-cis-gray text-white",
+  Assigned: "bg-cis-ocean text-white",
+  "In Progress": "bg-lime-800 text-white",
+  "Needs Review": "bg-amber-700 text-white",
+  Completed: "bg-cis-pass-light text-white",
 };
 
 const canAssign = (status: JobStatus) =>
@@ -44,9 +42,8 @@ const progressPercent = (job: Job) =>
 
 const StatusBadge = ({ status }: { status: JobStatus }) => (
   <span
-    className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[0.65rem] font-semibold ${statusStyles[status]}`}
+    className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-md px-2.5 py-1 text-[0.65rem] font-semibold ${statusStyles[status]}`}
   >
-    <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-current" />
     {status}
   </span>
 );
@@ -146,7 +143,7 @@ const JobSurveyPage = () => {
       </div>
 
       <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-        <div className="flex flex-wrap gap-1 rounded-xl bg-surface p-1 ring-1 ring-line/10">
+        <div className="flex flex-wrap gap-1 rounded-lg border border-line/15 bg-surface p-1">
           {tabs.map((tab) => {
             const isActive = activeTab === tab;
 
@@ -158,7 +155,7 @@ const JobSurveyPage = () => {
                 aria-pressed={isActive}
                 className={`flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium transition-colors ${
                   isActive
-                    ? "bg-page text-ink shadow-sm"
+                    ? "bg-page text-ink"
                     : "text-ink-muted hover:text-ink"
                 }`}
               >
@@ -185,13 +182,13 @@ const JobSurveyPage = () => {
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Search jobs..."
             aria-label="Search jobs"
-            className="h-10 w-full rounded-xl border border-line/20 bg-page pl-9 pr-3 text-sm text-ink outline-none transition placeholder:text-ink-muted/50 focus:border-focus focus:ring-2 focus:ring-focus/15"
+            className="h-9 w-full rounded-lg border border-line/20 bg-page pl-9 pr-3 text-[0.8125rem] text-ink outline-none transition placeholder:text-ink-muted/50 focus:border-focus focus:ring-2 focus:ring-focus/15"
           />
         </div>
       </div>
 
       {filteredJobs.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-line/25 bg-surface/40 px-6 py-14 text-center">
+        <div className="rounded-lg border border-dashed border-line/25 bg-page px-6 py-14 text-center">
           <p className="text-sm font-semibold text-ink">No jobs found</p>
           <p className="mt-1 text-sm text-ink-muted">
             Try a different search or filter.
@@ -199,7 +196,7 @@ const JobSurveyPage = () => {
         </div>
       ) : (
         <>
-          <div className="hidden overflow-hidden rounded-2xl bg-page shadow-sm ring-1 ring-line/10 xl:block">
+          <div className="hidden overflow-hidden rounded-lg border border-line/15 bg-page xl:block">
             <div className="overflow-x-auto">
               <table className="w-full min-w-[860px] text-left text-sm">
                 <thead>
@@ -285,7 +282,7 @@ const JobSurveyPage = () => {
             {filteredJobs.map((job) => (
               <div
                 key={job.id}
-                className="rounded-2xl bg-page p-4 shadow-sm ring-1 ring-line/10"
+                className="rounded-lg border border-line/15 bg-page p-4"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">

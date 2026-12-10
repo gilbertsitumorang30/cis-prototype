@@ -81,7 +81,7 @@ const CreateJobDialog = ({ onClose }: { onClose: () => void }) => {
         role="dialog"
         aria-modal="true"
         aria-labelledby="create-job-title"
-        className="relative flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-page shadow-2xl"
+        className="relative flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-lg border border-line/15 bg-page shadow-xl"
       >
         <header className="flex items-start justify-between gap-4 border-b border-line/10 px-6 py-5">
           <div>
@@ -222,7 +222,7 @@ const CreateJobDialog = ({ onClose }: { onClose: () => void }) => {
               {containers.map((container, index) => (
                 <div
                   key={container.id}
-                  className="rounded-xl border border-line/15 bg-surface/40 p-3"
+                  className="rounded-lg border border-line/15 bg-page p-3"
                 >
                   <div className="flex items-center justify-between gap-3">
                     <span className="text-[0.7rem] font-semibold uppercase tracking-[0.12em] text-ink-muted">
@@ -275,7 +275,7 @@ const CreateJobDialog = ({ onClose }: { onClose: () => void }) => {
           <section>
             <h3 className={sectionLabelClass}>Client instruction</h3>
 
-            <label className="mt-3 flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-line/30 bg-surface/40 px-4 py-4 transition-colors hover:border-focus/40 hover:bg-surface">
+            <label className="mt-3 flex cursor-pointer items-center gap-3 rounded-lg border border-dashed border-line/30 bg-page px-4 py-4 transition-colors hover:border-focus/40 hover:bg-surface">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-page text-ocean-700 ring-1 ring-line/10 dark:text-lime-300">
                 <UploadIcon className="h-5 w-5" />
               </span>

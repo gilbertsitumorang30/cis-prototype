@@ -49,7 +49,7 @@ const PhotoCard = ({
           ? `${photo.container} — ${photo.caption} (+${moreCount} more photos)`
           : `${photo.container} — ${photo.caption}`
       }
-      className="group relative aspect-[4/3] overflow-hidden rounded-xl bg-surface text-left ring-1 ring-line/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+      className="group relative aspect-[4/3] overflow-hidden rounded-lg border border-line/15 bg-surface text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
     >
       {!loaded && (
         <span
@@ -66,12 +66,12 @@ const PhotoCard = ({
         width={480}
         height={360}
         onLoad={() => setLoaded(true)}
-        className={`h-full w-full object-cover transition duration-300 group-hover:scale-[1.04] ${
+        className={`h-full w-full object-cover transition-opacity duration-300 ${
           loaded ? "opacity-100" : "opacity-0"
         }`}
       />
 
-      <span className="absolute left-2 top-2 rounded-md bg-cis-charcoal/65 px-1.5 py-0.5 text-[0.6rem] font-semibold text-white backdrop-blur">
+      <span className="absolute left-2 top-2 rounded bg-cis-charcoal/65 px-1.5 py-0.5 text-[0.6rem] font-semibold text-white backdrop-blur">
         {photo.category}
       </span>
 
@@ -79,13 +79,13 @@ const PhotoCard = ({
         <ExpandIcon className="h-3.5 w-3.5" />
       </span>
 
-      <span className="absolute inset-x-0 bottom-0 line-clamp-1 bg-linear-to-t from-cis-charcoal/75 to-transparent p-2 pt-6 text-[0.65rem] font-medium text-white opacity-0 transition-opacity group-hover:opacity-100">
+      <span className="absolute inset-x-0 bottom-0 line-clamp-1 bg-cis-charcoal/75 p-2 text-[0.65rem] font-medium text-white opacity-0 transition-opacity group-hover:opacity-100">
         {photo.caption}
       </span>
 
       {moreCount > 0 && (
-        <span className="absolute inset-0 flex items-center justify-center bg-cis-charcoal/35 backdrop-blur-[1px]">
-          <span className="rounded-full bg-cis-charcoal/80 px-3 py-1.5 text-xs font-semibold text-white ring-1 ring-white/20">
+        <span className="absolute inset-0 flex items-center justify-center bg-cis-charcoal/40">
+          <span className="rounded-md bg-cis-charcoal/80 px-3 py-1.5 text-xs font-medium text-white">
             +{moreCount} more
           </span>
         </span>
@@ -110,7 +110,7 @@ const GroupSkeleton = () => (
       {[0, 1, 2, 3].map((tile) => (
         <div
           key={tile}
-          className="aspect-[4/3] animate-pulse rounded-xl bg-line/10"
+          className="aspect-[4/3] animate-pulse rounded-lg bg-line/10"
         />
       ))}
     </div>
@@ -298,7 +298,7 @@ const PhotoGalleryPage = () => {
             value={category}
             onChange={(event) => updateFilter("category", event.target.value)}
             aria-label="Filter by category"
-            className="h-10 rounded-xl border border-line/20 bg-page px-3 text-xs font-medium text-ink outline-none transition focus:border-focus focus:ring-2 focus:ring-focus/15"
+            className="h-9 rounded-lg border border-line/20 bg-page px-3 text-[0.8125rem] font-medium text-ink outline-none transition focus:border-focus focus:ring-2 focus:ring-focus/15"
           >
             <option value="All">All categories</option>
             {galleryCategories.map((option) => (
@@ -312,7 +312,7 @@ const PhotoGalleryPage = () => {
             value={client}
             onChange={(event) => updateFilter("client", event.target.value)}
             aria-label="Filter by client"
-            className="h-10 rounded-xl border border-line/20 bg-page px-3 text-xs font-medium text-ink outline-none transition focus:border-focus focus:ring-2 focus:ring-focus/15"
+            className="h-9 rounded-lg border border-line/20 bg-page px-3 text-[0.8125rem] font-medium text-ink outline-none transition focus:border-focus focus:ring-2 focus:ring-focus/15"
           >
             <option value="All">All clients</option>
             {clientOptions.map((option) => (
@@ -331,7 +331,7 @@ const PhotoGalleryPage = () => {
             onChange={(event) => setQueryInput(event.target.value)}
             placeholder="Search photos..."
             aria-label="Search photos"
-            className="h-10 w-full rounded-xl border border-line/20 bg-page pl-9 pr-3 text-sm text-ink outline-none transition placeholder:text-ink-muted/50 focus:border-focus focus:ring-2 focus:ring-focus/15"
+            className="h-9 w-full rounded-lg border border-line/20 bg-page pl-9 pr-3 text-[0.8125rem] text-ink outline-none transition placeholder:text-ink-muted/50 focus:border-focus focus:ring-2 focus:ring-focus/15"
           />
         </div>
       </div>
@@ -356,7 +356,7 @@ const PhotoGalleryPage = () => {
           <button
             type="button"
             onClick={clearFilters}
-            className="text-xs font-medium text-ocean-700 transition-colors hover:underline dark:text-lime-300"
+            className="text-xs font-medium text-primary transition-colors hover:underline dark:text-lime-300"
           >
             Clear filters
           </button>
@@ -370,7 +370,7 @@ const PhotoGalleryPage = () => {
           ))}
         </div>
       ) : hasError ? (
-        <div className="rounded-2xl border border-line/20 bg-surface/40 px-6 py-14 text-center">
+        <div className="rounded-lg border border-line/15 bg-page px-6 py-14 text-center">
           <p className="text-sm font-semibold text-ink">
             Could not load the gallery
           </p>
@@ -383,20 +383,20 @@ const PhotoGalleryPage = () => {
               setErrorKey(null);
               setReloadKey((key) => key + 1);
             }}
-            className="mt-4 h-10 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover"
+            className="mt-4 h-9 rounded-lg bg-primary px-4 text-[0.8125rem] font-medium text-primary-foreground transition-colors hover:bg-primary-hover"
           >
             Retry
           </button>
         </div>
       ) : groups.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-line/25 bg-surface/40 px-6 py-14 text-center">
+        <div className="rounded-lg border border-dashed border-line/25 bg-page px-6 py-14 text-center">
           <p className="text-sm font-semibold text-ink">No photos found</p>
           <p className="mt-1 text-sm text-ink-muted">
             Try a different search or filter.
           </p>
         </div>
       ) : (
-        <div className="space-y-8">
+        <div className="space-y-4">
           {groups.map((group) => {
             const meta = group.photos[0];
             const date = meta.capturedAt.split(" · ")[0];
@@ -404,8 +404,11 @@ const PhotoGalleryPage = () => {
             const hiddenCount = group.photos.length - previewPhotos.length;
 
             return (
-              <section key={group.id}>
-                <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
+              <section
+                key={group.id}
+                className="overflow-hidden rounded-lg border border-line/15 bg-page"
+              >
+                <div className="flex flex-wrap items-end justify-between gap-3 border-b border-line/10 px-5 py-4">
                   <div className="min-w-0">
                     <h3 className="text-sm font-semibold text-ink">
                       {group.container}
@@ -428,7 +431,7 @@ const PhotoGalleryPage = () => {
                     <button
                       type="button"
                       onClick={() => downloadSurveyPhotos(group.photos)}
-                      className="mt-1.5 inline-flex items-center gap-1 text-[0.65rem] font-semibold text-ocean-700 transition-colors hover:underline dark:text-lime-300"
+                      className="mt-1.5 inline-flex items-center gap-1 text-xs font-medium text-primary transition-colors hover:underline dark:text-lime-300"
                     >
                       <DownloadIcon className="h-3 w-3" />
                       Download all {group.photos.length} photos
@@ -436,7 +439,7 @@ const PhotoGalleryPage = () => {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <div className="grid grid-cols-2 gap-3 p-4 lg:grid-cols-4">
                   {previewPhotos.map((photo, index) => (
                     <PhotoCard
                       key={photo.id}
@@ -464,7 +467,7 @@ const PhotoGalleryPage = () => {
               type="button"
               onClick={() => void loadMore()}
               disabled={isLoadingMore}
-              className="inline-flex h-11 items-center gap-2 rounded-xl border border-line/20 bg-page px-5 text-sm font-medium text-ink shadow-sm transition-colors hover:border-line/40 hover:bg-surface disabled:cursor-wait disabled:opacity-70"
+              className="inline-flex h-9 items-center gap-2 rounded-lg border border-line/20 bg-page px-4 text-[0.8125rem] font-medium text-ink transition-colors hover:border-line/40 hover:bg-surface disabled:cursor-wait disabled:opacity-70"
             >
               {isLoadingMore ? (
                 <span

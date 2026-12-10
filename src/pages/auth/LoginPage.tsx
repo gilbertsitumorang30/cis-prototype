@@ -288,6 +288,13 @@ const LoginPage = () => {
                 </span>
               </p>
             </div>
+
+            <p className="mt-3 text-[0.68rem] text-ink-muted/60">
+              Demo access:{" "}
+              <span className="font-mono text-ink-muted/80">admin</span>
+              {" / "}
+              <span className="font-mono text-ink-muted/80">admin123</span>
+            </p>
           </div>
         </div>
 
