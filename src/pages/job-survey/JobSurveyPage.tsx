@@ -79,7 +79,16 @@ const StatusBadge = ({ status }: { status: JobStatus }) => (
 
 const SurveyorLabel = ({ name }: { name: string | null }) => {
   if (!name) {
-    return <span className="text-xs font-medium text-warn">Unassigned</span>;
+    return (
+      <div className="flex items-center gap-2">
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-warn/15 text-xs font-semibold text-warn dark:bg-warn/20">
+          ?
+        </span>
+        <span className="truncate text-xs font-medium text-warn">
+          Unassigned
+        </span>
+      </div>
+    );
   }
 
   return (
