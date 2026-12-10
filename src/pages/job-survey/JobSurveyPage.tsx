@@ -1,12 +1,15 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import type { Job, JobStatus } from "./job-survey-data.ts";
-import { jobs } from "./job-survey-data.ts";
+import { galleryPhotos } from "../photo-gallery/gallery-data.ts";
 import { primaryButtonClass } from "./form-styles.ts";
 import { PlusIcon, SearchIcon, UserPlusIcon } from "./icons.tsx";
 import CreateJobDialog from "./CreateJobDialog.tsx";
 import type { NewJobInput } from "./CreateJobDialog.tsx";
 import AssignSurveyorDialog from "./AssignSurveyorDialog.tsx";
+import { JobStatusBadge } from "./JobStatusBadge.tsx";
+import { addJob, getJobs } from "./job-store.ts";
 
 const depotCities: Record<string, string> = {
   "PT Mitra Jaya Bahari": "Jakarta",
@@ -36,8 +39,16 @@ const formatSurveyDate = (value: string) => {
   }).format(date);
 };
 
-/** Keeps created jobs alive while navigating between pages in this session. */
-let jobStore: Job[] = jobs;
+/** Container numbers come from the gallery so search can match unit numbers. */
+const containersByJob = new Map<string, string[]>();
+for (const photo of galleryPhotos) {
+  const list = containersByJob.get(photo.jobReference) ?? [];
+  if (!list.includes(photo.container)) list.push(photo.container);
+  containersByJob.set(photo.jobReference, list);
+}
+
+const filterSelectClass =
+  "h-9 rounded-lg border border-line/20 bg-page px-3 text-[0.8125rem] font-medium text-ink outline-none transition focus:border-focus focus:ring-2 focus:ring-focus/15";
 
 const tabs = [
   "All",
@@ -49,14 +60,6 @@ const tabs = [
 ] as const;
 
 type Tab = (typeof tabs)[number];
-
-const statusStyles: Record<JobStatus, string> = {
-  Unassigned: "bg-cis-gray text-white",
-  Assigned: "bg-cis-ocean text-white",
-  "In Progress": "bg-lime-800 text-white",
-  "Needs Review": "bg-amber-700 text-white",
-  Completed: "bg-cis-pass-light text-white",
-};
 
 const canAssign = (status: JobStatus) =>
   status === "Unassigned" || status === "Assigned" || status === "In Progress";
@@ -73,11 +76,7 @@ const progressPercent = (job: Job) =>
   job.units === 0 ? 0 : Math.round((job.completedUnits / job.units) * 100);
 
 const StatusBadge = ({ status }: { status: JobStatus }) => (
-  <span
-    className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-md px-2.5 py-1 text-[0.65rem] font-semibold ${statusStyles[status]}`}
-  >
-    {status}
-  </span>
+  <JobStatusBadge status={status} />
 );
 
 const SurveyorLabel = ({ name }: { name: string | null }) => {
@@ -98,9 +97,11 @@ const SurveyorLabel = ({ name }: { name: string | null }) => {
 const JobAction = ({
   job,
   onAssign,
+  onView,
 }: {
   job: Job;
   onAssign: () => void;
+  onView: () => void;
 }) => {
   if (canAssign(job.status)) {
     return (
@@ -118,7 +119,7 @@ const JobAction = ({
   return (
     <button
       type="button"
-      onClick={() => toast("Job detail is coming soon.")}
+      onClick={onView}
       className="shrink-0 text-xs font-medium text-ink-muted transition-colors hover:text-ink"
     >
       View
@@ -127,11 +128,86 @@ const JobAction = ({
 };
 
 const JobSurveyPage = () => {
+  const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [createOpen, setCreateOpen] = useState(false);
   const [assignJob, setAssignJob] = useState<Job | null>(null);
-  const [activeTab, setActiveTab] = useState<Tab>("All");
-  const [query, setQuery] = useState("");
-  const [jobList, setJobList] = useState<Job[]>(jobStore);
+  const [jobList, setJobList] = useState<Job[]>(getJobs);
+
+  const rawStatus = searchParams.get("status");
+  const activeTab: Tab = tabs.includes(rawStatus as Tab)
+    ? (rawStatus as Tab)
+    : "All";
+
+  const clientOptions = useMemo(
+    () => [...new Set(jobList.map((job) => job.client))].sort(),
+    [jobList],
+  );
+  const depotOptions = useMemo(
+    () => [...new Set(jobList.map((job) => job.depot))].sort(),
+    [jobList],
+  );
+  const surveyorOptions = useMemo(
+    () =>
+      [...new Set(jobList.map((job) => job.surveyor).filter(Boolean))].sort() as string[],
+    [jobList],
+  );
+
+  const rawClient = searchParams.get("client") ?? "All";
+  const client = clientOptions.includes(rawClient) ? rawClient : "All";
+  const rawDepot = searchParams.get("depot") ?? "All";
+  const depot = depotOptions.includes(rawDepot) ? rawDepot : "All";
+  const rawSurveyor = searchParams.get("surveyor") ?? "All";
+  const surveyor = surveyorOptions.includes(rawSurveyor) ? rawSurveyor : "All";
+  const query = searchParams.get("q")?.trim() ?? "";
+
+  const [queryInput, setQueryInput] = useState(query);
+
+  // Debounce typing before writing the query into the URL.
+  useEffect(() => {
+    const current = searchParams.get("q")?.trim() ?? "";
+    const next = queryInput.trim();
+    if (current === next) return;
+
+    const timer = window.setTimeout(() => {
+      setSearchParams(
+        (previous) => {
+          const params = new URLSearchParams(previous);
+          if (next) params.set("q", next);
+          else params.delete("q");
+          return params;
+        },
+        { replace: true },
+      );
+    }, 350);
+
+    return () => window.clearTimeout(timer);
+  }, [queryInput, searchParams, setSearchParams]);
+
+  const updateFilter = (key: string, value: string) => {
+    setSearchParams(
+      (previous) => {
+        const params = new URLSearchParams(previous);
+        if (value === "All" || value === "") params.delete(key);
+        else params.set(key, value);
+        return params;
+      },
+      { replace: true },
+    );
+  };
+
+  const clearFilters = () => {
+    setQueryInput("");
+    setSearchParams(new URLSearchParams(), { replace: true });
+  };
+
+  const hasFilters =
+    activeTab !== "All" ||
+    client !== "All" ||
+    depot !== "All" ||
+    surveyor !== "All" ||
+    query !== "" ||
+    queryInput.trim() !== "";
 
   const handleCreateJob = (input: NewJobInput) => {
     const city = depotCities[input.depot] ?? "Jakarta";
@@ -181,31 +257,50 @@ const JobSurveyPage = () => {
       containers: input.containers,
     };
 
-    const nextJobs = [job, ...jobList];
-    jobStore = nextJobs;
-    setJobList(nextJobs);
-    setActiveTab("All");
-    setQuery("");
+    addJob(job);
+    setJobList(getJobs());
+    setQueryInput("");
+    setSearchParams(new URLSearchParams(), { replace: true });
     setCreateOpen(false);
     toast.success(`Job ${reference} created`);
   };
 
-  const filteredJobs = jobList.filter((job) => {
-    const matchesTab = activeTab === "All" || job.status === activeTab;
-    const term = query.trim().toLowerCase();
-    const matchesSearch =
-      term === "" ||
-      [job.reference, job.client, job.depot, job.surveyor ?? ""].some(
-        (value) => value.toLowerCase().includes(term),
-      );
+  const matchesFilters = (job: Job) => {
+    if (client !== "All" && job.client !== client) return false;
+    if (depot !== "All" && job.depot !== depot) return false;
+    if (surveyor !== "All" && job.surveyor !== surveyor) return false;
+    return true;
+  };
 
-    return matchesTab && matchesSearch;
+  const baseJobs = jobList.filter((job) => {
+    if (!matchesFilters(job)) return false;
+
+    const term = query.toLowerCase();
+    if (term === "") return true;
+
+    const haystack = [
+      job.reference,
+      job.client,
+      job.depot,
+      job.city,
+      job.surveyor ?? "",
+      job.clientReference ?? "",
+      ...(job.containers?.map((container) => container.number) ?? []),
+      ...(containersByJob.get(job.reference) ?? []),
+    ];
+
+    return haystack.some((value) => value.toLowerCase().includes(term));
   });
+
+  const filteredJobs =
+    activeTab === "All"
+      ? baseJobs
+      : baseJobs.filter((job) => job.status === activeTab);
 
   const countFor = (tab: Tab) =>
     tab === "All"
-      ? jobList.length
-      : jobList.filter((job) => job.status === tab).length;
+      ? baseJobs.length
+      : baseJobs.filter((job) => job.status === tab).length;
 
   return (
     <div className="space-y-6">
@@ -232,57 +327,137 @@ const JobSurveyPage = () => {
         </button>
       </div>
 
-      <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-        <div className="flex flex-wrap gap-1 rounded-lg border border-line/15 bg-surface p-1">
-          {tabs.map((tab) => {
-            const isActive = activeTab === tab;
+      <div className="space-y-3">
+        <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+          <div className="flex flex-wrap gap-1 rounded-lg border border-line/15 bg-surface p-1">
+            {tabs.map((tab) => {
+              const isActive = activeTab === tab;
 
-            return (
-              <button
-                key={tab}
-                type="button"
-                onClick={() => setActiveTab(tab)}
-                aria-pressed={isActive}
-                className={`flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium transition-colors ${
-                  isActive
-                    ? "bg-page text-ink"
-                    : "text-ink-muted hover:text-ink"
-                }`}
-              >
-                {tab}
-                <span
-                  className={`rounded-full px-1.5 py-0.5 text-[0.6rem] font-semibold ${
+              return (
+                <button
+                  key={tab}
+                  type="button"
+                  onClick={() => updateFilter("status", tab)}
+                  aria-pressed={isActive}
+                  className={`flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium transition-colors ${
                     isActive
-                      ? "bg-surface text-ink-muted"
-                      : "bg-page/60 text-ink-muted"
+                      ? "bg-page text-ink"
+                      : "text-ink-muted hover:text-ink"
                   }`}
                 >
-                  {countFor(tab)}
-                </span>
-              </button>
-            );
-          })}
+                  {tab}
+                  <span
+                    className={`rounded-full px-1.5 py-0.5 text-[0.6rem] font-semibold ${
+                      isActive
+                        ? "bg-surface text-ink-muted"
+                        : "bg-page/60 text-ink-muted"
+                    }`}
+                  >
+                    {countFor(tab)}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="relative w-full xl:w-80">
+            <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted/60" />
+            <input
+              type="search"
+              value={queryInput}
+              onChange={(event) => setQueryInput(event.target.value)}
+              placeholder="Search jobs, containers, order no..."
+              aria-label="Search jobs"
+              className="h-9 w-full rounded-lg border border-line/20 bg-page pl-9 pr-3 text-[0.8125rem] text-ink outline-none transition placeholder:text-ink-muted/50 focus:border-focus focus:ring-2 focus:ring-focus/15"
+            />
+          </div>
         </div>
 
-        <div className="relative w-full xl:w-72">
-          <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted/60" />
-          <input
-            type="search"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search jobs..."
-            aria-label="Search jobs"
-            className="h-9 w-full rounded-lg border border-line/20 bg-page pl-9 pr-3 text-[0.8125rem] text-ink outline-none transition placeholder:text-ink-muted/50 focus:border-focus focus:ring-2 focus:ring-focus/15"
-          />
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              value={client}
+              onChange={(event) => updateFilter("client", event.target.value)}
+              aria-label="Filter by client"
+              className={filterSelectClass}
+            >
+              <option value="All">All clients</option>
+              {clientOptions.map((option) => (
+                <option key={option} value={option}>
+                  {option}
+                </option>
+              ))}
+            </select>
+
+            <select
+              value={depot}
+              onChange={(event) => updateFilter("depot", event.target.value)}
+              aria-label="Filter by depot"
+              className={filterSelectClass}
+            >
+              <option value="All">All depots</option>
+              {depotOptions.map((option) => (
+                <option key={option} value={option}>
+                  {option}
+                </option>
+              ))}
+            </select>
+
+            <select
+              value={surveyor}
+              onChange={(event) => updateFilter("surveyor", event.target.value)}
+              aria-label="Filter by surveyor"
+              className={filterSelectClass}
+            >
+              <option value="All">All surveyors</option>
+              {surveyorOptions.map((option) => (
+                <option key={option} value={option}>
+                  {option}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3 text-xs text-ink-muted">
+            <span>
+              Showing{" "}
+              <span className="font-semibold text-ink">
+                {filteredJobs.length}
+              </span>{" "}
+              of {jobList.length} jobs
+            </span>
+            {hasFilters ? (
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="font-medium text-primary transition-colors hover:underline dark:text-lime-300"
+              >
+                Clear filters
+              </button>
+            ) : null}
+          </div>
         </div>
       </div>
 
       {filteredJobs.length === 0 ? (
         <div className="rounded-lg border border-dashed border-line/25 bg-page px-6 py-14 text-center">
-          <p className="text-sm font-semibold text-ink">No jobs found</p>
-          <p className="mt-1 text-sm text-ink-muted">
-            Try a different search or filter.
+          <p className="text-sm font-semibold text-ink">
+            {hasFilters ? "No jobs match your filters" : "No jobs found"}
           </p>
+          <p className="mt-1 text-sm text-ink-muted">
+            {hasFilters
+              ? "Try a different search, client, depot, or surveyor."
+              : "Create a job to get started."}
+          </p>
+          {hasFilters ? (
+            <button
+              type="button"
+              onClick={clearFilters}
+              className="mt-4 inline-flex h-9 items-center rounded-lg border border-line/20 bg-page px-4 text-[0.8125rem] font-medium text-ink transition-colors hover:bg-surface"
+            >
+              Clear filters
+            </button>
+          ) : null}
         </div>
       ) : (
         <>
@@ -358,6 +533,7 @@ const JobSurveyPage = () => {
                           <JobAction
                             job={job}
                             onAssign={() => setAssignJob(job)}
+                            onView={() => navigate(`/job-survey/${job.id}`)}
                           />
                         </td>
                       </tr>
@@ -409,7 +585,11 @@ const JobSurveyPage = () => {
 
                 <div className="mt-4 flex items-center justify-between gap-3 border-t border-line/10 pt-3">
                   <SurveyorLabel name={job.surveyor} />
-                  <JobAction job={job} onAssign={() => setAssignJob(job)} />
+                  <JobAction
+                    job={job}
+                    onAssign={() => setAssignJob(job)}
+                    onView={() => navigate(`/job-survey/${job.id}`)}
+                  />
                 </div>
               </div>
             ))}

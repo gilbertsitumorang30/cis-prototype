@@ -69,7 +69,7 @@ const containerSpecs: ContainerSpec[] = [
   },
   {
     container: "PCIU 136247 3",
-    jobReference: "ID-BLW/T20264302",
+    jobReference: "ID-JKT/T20264302",
     client: "Goodrich",
     surveyor: "Nanda Saputra",
     location: "Belawan, Indonesia",

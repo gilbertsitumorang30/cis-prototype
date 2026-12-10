@@ -693,10 +693,13 @@ const AppLayout = () => {
     toast.success("Anda telah keluar.");
   };
 
-  const meta = pageMeta[pathname] ?? {
-    title: "CIS Web",
-    subtitle: "Container Inspection System",
-  };
+  const meta = pageMeta[pathname] ??
+    (pathname.startsWith("/job-survey/")
+      ? { title: "Job detail", subtitle: "Operations" }
+      : {
+          title: "CIS Web",
+          subtitle: "Container Inspection System",
+        });
 
   return (
     <div className="min-h-screen bg-page">
