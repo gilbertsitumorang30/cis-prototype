@@ -108,7 +108,7 @@ const LoginPage = () => {
 
     try {
       await authService.login({ username, password });
-      navigate("/dashboard");
+      navigate("/job-survey");
       toast.success("Signed in successfully");
     } catch (error) {
       if (error instanceof ApiError) {

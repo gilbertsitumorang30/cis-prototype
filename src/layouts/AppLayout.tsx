@@ -390,7 +390,7 @@ type NavEntry = {
 const navSections: { label: string; items: NavEntry[] }[] = [
   {
     label: "Main",
-    items: [{ label: "Dashboard", icon: <GridIcon />, to: "/dashboard" }],
+    items: [{ label: "Dashboard", icon: <GridIcon /> }],
   },
   {
     label: "Operations",
@@ -651,10 +651,6 @@ const Topbar = ({
 );
 
 const pageMeta: Record<string, { title: string; subtitle: string }> = {
-  "/dashboard": {
-    title: "Dashboard",
-    subtitle: "Overview",
-  },
   "/job-survey": {
     title: "Job Survey",
     subtitle: "Operations",
