@@ -356,19 +356,23 @@ const JobDetailPage = () => {
   );
   const [revisionTarget, setRevisionTarget] = useState<string | null>(null);
   const [revisionNote, setRevisionNote] = useState("");
+  const [approveTarget, setApproveTarget] = useState<string | null>(null);
   const formRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    if (!revisionTarget) return;
+    if (!revisionTarget && !approveTarget) return;
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setRevisionTarget(null);
+      if (event.key === "Escape") {
+        setRevisionTarget(null);
+        setApproveTarget(null);
+      }
     };
 
     window.addEventListener("keydown", handleKeyDown);
 
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [revisionTarget]);
+  }, [revisionTarget, approveTarget]);
 
   if (!job) {
     return (
@@ -519,6 +523,22 @@ const JobDetailPage = () => {
     resubmitUnit(job.id, unitNumber);
     setStoreVersion((version) => version + 1);
     toast.success(`${unitNumber} resubmitted for review`);
+  };
+
+  const approveRemaining = approveTarget
+    ? containers.filter(
+        (container) =>
+          !container.approvedAt && container.number !== approveTarget,
+      ).length
+    : 0;
+  const approveIssuesCertificate =
+    approveTarget !== null && approveRemaining === 0;
+
+  const confirmApprove = () => {
+    if (!approveTarget) return;
+
+    approveUnit(approveTarget);
+    setApproveTarget(null);
   };
 
   return (
@@ -829,7 +849,7 @@ const JobDetailPage = () => {
                       </button>
                       <button
                         type="button"
-                        onClick={() => approveUnit(selected.number)}
+                        onClick={() => setApproveTarget(selected.number)}
                         className="inline-flex h-8 items-center justify-center rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary-hover"
                       >
                         Approve unit
@@ -1005,6 +1025,77 @@ const JobDetailPage = () => {
                 className="inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 text-[0.8125rem] font-medium text-primary-foreground transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Send revision request
+              </button>
+            </footer>
+          </div>
+        </div>
+      ) : null}
+      {approveTarget ? (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
+          <div
+            role="presentation"
+            onClick={() => setApproveTarget(null)}
+            className="absolute inset-0 bg-cis-charcoal/50 backdrop-blur-sm"
+          />
+
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="approve-title"
+            className="relative w-full max-w-md overflow-hidden rounded-lg border border-line/15 bg-page shadow-xl"
+          >
+            <header className="border-b border-line/10 px-5 py-4">
+              <p className="text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-ink-muted">
+                Review
+              </p>
+              <h2
+                id="approve-title"
+                className="mt-1 text-lg font-semibold tracking-tight text-ink"
+              >
+                Approve this unit?
+              </h2>
+            </header>
+
+            <div className="space-y-3 px-5 py-4 text-sm text-ink">
+              <p>
+                Unit{" "}
+                <span className="font-mono font-medium">{approveTarget}</span>{" "}
+                will be marked as{" "}
+                <span className="font-semibold text-pass">Approved</span> and
+                locked from further changes.
+              </p>
+
+              {approveIssuesCertificate ? (
+                <p className="rounded-lg border border-pass/30 bg-pass-soft/40 px-3 py-2 text-xs text-ink">
+                  This is the last unit. The CLC certificate will be issued
+                  immediately after you confirm.
+                </p>
+              ) : (
+                <p className="rounded-lg border border-line/15 bg-surface/60 px-3 py-2 text-xs text-ink-muted">
+                  The certificate is issued once every unit is approved.{" "}
+                  {approveRemaining} unit
+                  {approveRemaining === 1 ? "" : "s"} still need
+                  {approveRemaining === 1 ? "s" : ""} approval.
+                </p>
+              )}
+            </div>
+
+            <footer className="flex justify-end gap-2 border-t border-line/10 px-5 py-4">
+              <button
+                type="button"
+                onClick={() => setApproveTarget(null)}
+                className="inline-flex h-9 items-center justify-center rounded-md border border-line/25 px-4 text-[0.8125rem] font-medium text-ink transition-colors hover:bg-surface"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={confirmApprove}
+                className="inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 text-[0.8125rem] font-medium text-primary-foreground transition-colors hover:bg-primary-hover"
+              >
+                {approveIssuesCertificate
+                  ? "Approve & issue certificate"
+                  : "Approve unit"}
               </button>
             </footer>
           </div>
