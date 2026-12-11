@@ -138,21 +138,6 @@ const ChevronDownIcon = ({ open }: { open: boolean }) => (
   </svg>
 );
 
-const StepIcon = ({ direction }: { direction: "prev" | "next" }) => (
-  <svg
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth={1.8}
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-    className="h-4 w-4"
-  >
-    <path d={direction === "prev" ? "m15 18-6-6 6-6" : "m9 6 6 6-6 6"} />
-  </svg>
-);
-
 const formatDate = (value: string) => {
   if (!value) return "—";
   const date = new Date(`${value}T00:00:00`);
@@ -524,43 +509,24 @@ const JobDetailPage = () => {
           {selected ? (
             <div className="sticky top-16 z-20 w-full min-w-0 rounded-lg border border-line/20 bg-page px-3 py-2 shadow-sm">
               <div className="flex min-w-0 items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => selectUnit(Math.max(0, activeIndex - 1))}
-                  disabled={activeIndex === 0}
-                  aria-label="Previous unit"
-                  title="Previous unit"
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-line/25 text-ink-muted transition-colors hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  <StepIcon direction="prev" />
-                </button>
-
-                <select
-                  id="unit-select"
-                  value={activeIndex}
-                  onChange={(event) => selectUnit(Number(event.target.value))}
-                  aria-label="Select unit"
-                  className="h-9 w-full min-w-0 flex-1 rounded-md border border-line/25 bg-page px-2 text-sm font-medium text-ink outline-none transition focus:border-focus focus:ring-2 focus:ring-focus/15"
-                >
-                  {containers.map((container, index) => (
-                    <option key={container.number} value={index}>
-                      {container.number} · {unitStage(container).label}
-                    </option>
-                  ))}
-                </select>
-
-                <button
-                  type="button"
-                  onClick={() =>
-                    selectUnit(Math.min(containers.length - 1, activeIndex + 1))
-                  }
-                  disabled={activeIndex === containers.length - 1}
-                  aria-label="Next unit"
-                  title="Next unit"
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-line/25 text-ink-muted transition-colors hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  <StepIcon direction="next" />
-                </button>
+                <div className="relative min-w-0 flex-1">
+                  <select
+                    id="unit-select"
+                    value={activeIndex}
+                    onChange={(event) => selectUnit(Number(event.target.value))}
+                    aria-label="Select unit"
+                    className="h-9 w-full appearance-none rounded-md border border-line/25 bg-page pl-3 pr-10 text-sm font-medium text-ink outline-none transition focus:border-focus focus:ring-2 focus:ring-focus/15"
+                  >
+                    {containers.map((container, index) => (
+                      <option key={container.number} value={index}>
+                        {container.number} · {unitStage(container).label}
+                      </option>
+                    ))}
+                  </select>
+                  <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-ink-muted">
+                    <ChevronDownIcon open />
+                  </span>
+                </div>
               </div>
 
               <div className="mt-1.5 flex items-center gap-2 px-1">
