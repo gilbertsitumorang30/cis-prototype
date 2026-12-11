@@ -322,12 +322,8 @@ const JobSurveyPage = () => {
   const handleAssignSurveyor = (surveyorName: string) => {
     if (!assignJob) return;
 
-    const nextStatus =
-      assignJob.status === "Unassigned" ? "Assigned" : assignJob.status;
-
     updateJob(assignJob.id, {
       surveyor: surveyorName,
-      status: nextStatus,
       assignedAt: assignJob.assignedAt ?? new Date().toISOString(),
     });
 
