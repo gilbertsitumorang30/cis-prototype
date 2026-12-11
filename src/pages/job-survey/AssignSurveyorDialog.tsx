@@ -25,34 +25,17 @@ const AssignSurveyorDialog = ({
   );
 
   const [query, setQuery] = useState("");
-  const hasCitySurveyors = surveyors.some(
-    (surveyor) => surveyor.location === job.city,
-  );
-  const [cityOnly, setCityOnly] = useState(hasCitySurveyors);
 
   const term = query.trim().toLowerCase();
-  const visibleSurveyors = surveyors.filter((surveyor) => {
-    const matchesCity = !cityOnly || surveyor.location === job.city;
-    const matchesTerm =
-      term === "" ||
-      [surveyor.name, surveyor.location, surveyor.available ? "available" : "busy"]
-        .join(" ")
-        .toLowerCase()
-        .includes(term);
-
-    return matchesCity && matchesTerm;
-  });
+  const visibleSurveyors = surveyors.filter(
+    (surveyor) => term === "" || surveyor.name.toLowerCase().includes(term),
+  );
 
   const selectedSurveyor =
     surveyors.find((surveyor) => surveyor.id === selected) ?? null;
   const selectionHidden =
     selectedSurveyor !== null &&
     !visibleSurveyors.some((surveyor) => surveyor.id === selectedSurveyor.id);
-
-  const resetFilters = () => {
-    setQuery("");
-    setCityOnly(false);
-  };
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -159,26 +142,11 @@ const AssignSurveyorDialog = ({
                   type="search"
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
-                  placeholder="Search name or location"
-                  aria-label="Search surveyor"
+                  placeholder="Search by name"
+                  aria-label="Search surveyor by name"
                   className="h-9 w-full rounded-lg border border-line/20 bg-page pl-9 pr-3 text-[0.8125rem] font-medium text-ink outline-none transition placeholder:font-normal placeholder:text-ink-muted/60 focus:border-focus focus:ring-2 focus:ring-focus/15"
                 />
               </div>
-
-              {hasCitySurveyors ? (
-                <button
-                  type="button"
-                  onClick={() => setCityOnly((value) => !value)}
-                  aria-pressed={cityOnly}
-                  className={`inline-flex h-9 shrink-0 items-center justify-center rounded-lg border px-3 text-[0.8125rem] font-medium transition-colors ${
-                    cityOnly
-                      ? "border-ocean-400 bg-ocean-50 text-ocean-800 dark:border-lime-400/50 dark:bg-lime-500/10 dark:text-lime-300"
-                      : "border-line/20 bg-page text-ink hover:bg-surface"
-                  }`}
-                >
-                  {cityOnly ? `In ${job.city}` : "All locations"}
-                </button>
-              ) : null}
             </div>
 
             {selectionHidden && selectedSurveyor ? (
@@ -201,14 +169,14 @@ const AssignSurveyorDialog = ({
                 <div className="rounded-lg border border-dashed border-line/25 bg-page px-4 py-6 text-center">
                   <p className="text-sm font-medium text-ink">No surveyor matches</p>
                   <p className="mt-1 text-xs text-ink-muted">
-                    Try a different name or location.
+                    Try a different name.
                   </p>
                   <button
                     type="button"
-                    onClick={resetFilters}
+                    onClick={() => setQuery("")}
                     className="mt-3 text-xs font-medium text-primary transition-colors hover:underline dark:text-lime-300"
                   >
-                    Show all locations
+                    Clear search
                   </button>
                 </div>
               ) : (
@@ -236,7 +204,7 @@ const AssignSurveyorDialog = ({
                           {surveyor.name}
                         </span>
                         <span className="block truncate text-xs text-ink-muted">
-                          {surveyor.location} · {surveyor.activeJobs} active jobs
+                          {surveyor.activeJobs} active jobs
                         </span>
                       </span>
 

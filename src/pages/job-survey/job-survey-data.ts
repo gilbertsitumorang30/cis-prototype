@@ -38,7 +38,6 @@ export interface Surveyor {
   id: number;
   name: string;
   initials: string;
-  location: string;
   activeJobs: number;
   available: boolean;
 }
@@ -526,7 +525,6 @@ export const surveyors: Surveyor[] = [
     id: 1,
     name: "Nanda Saputra",
     initials: "NS",
-    location: "Belawan",
     activeJobs: 4,
     available: true,
   },
@@ -534,7 +532,6 @@ export const surveyors: Surveyor[] = [
     id: 2,
     name: "Kurniawan",
     initials: "KR",
-    location: "Jakarta",
     activeJobs: 6,
     available: false,
   },
@@ -542,7 +539,6 @@ export const surveyors: Surveyor[] = [
     id: 3,
     name: "Denny Suhendar",
     initials: "DS",
-    location: "Jakarta",
     activeJobs: 2,
     available: true,
   },
@@ -550,7 +546,6 @@ export const surveyors: Surveyor[] = [
     id: 4,
     name: "Frans",
     initials: "FR",
-    location: "Belawan",
     activeJobs: 3,
     available: true,
   },
