@@ -48,6 +48,10 @@ type PageSize = (typeof PAGE_SIZE_OPTIONS)[number];
 const filterSelectClass =
   "h-9 rounded-lg border border-line/20 bg-page px-3 text-[0.8125rem] font-medium text-ink outline-none transition focus:border-focus focus:ring-2 focus:ring-focus/15";
 
+// Sticky column header: stays visible while only the job list scrolls.
+const tableHeadCell =
+  "sticky top-0 z-10 bg-surface px-4 py-3 font-semibold shadow-[inset_0_-1px_0_0_color-mix(in_srgb,var(--color-line)_15%,transparent)]";
+
 const tabs = [
   "All",
   "Unassigned",
@@ -527,87 +531,85 @@ const JobSurveyPage = () => {
         </div>
       ) : (
         <>
-          <div className="hidden overflow-hidden rounded-lg border border-line/15 bg-page xl:block">
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[860px] text-left text-sm">
-                <thead>
-                  <tr className="border-b border-line/10 bg-surface/60 text-[0.65rem] uppercase tracking-[0.12em] text-ink-muted">
-                    <th className="px-4 py-3 font-semibold">Job / Client</th>
-                    <th className="px-4 py-3 font-semibold">Depot</th>
-                    <th className="px-4 py-3 font-semibold">Units</th>
-                    <th className="px-4 py-3 font-semibold">Survey date</th>
-                    <th className="px-4 py-3 font-semibold">Surveyor</th>
-                    <th className="px-4 py-3 font-semibold">Status</th>
-                    <th className="px-4 py-3 text-right font-semibold">
-                      Action
-                    </th>
-                  </tr>
-                </thead>
+          <div className="hidden overflow-clip rounded-lg border border-line/15 bg-page xl:block">
+            <table className="w-full min-w-[860px] text-left text-sm">
+              <thead>
+                <tr className="text-[0.65rem] uppercase tracking-[0.12em] text-ink-muted">
+                  <th className={tableHeadCell}>Job / Client</th>
+                  <th className={tableHeadCell}>Depot</th>
+                  <th className={tableHeadCell}>Units</th>
+                  <th className={tableHeadCell}>Survey date</th>
+                  <th className={tableHeadCell}>Surveyor</th>
+                  <th className={tableHeadCell}>Status</th>
+                  <th className={`${tableHeadCell} text-right`}>
+                    Action
+                  </th>
+                </tr>
+              </thead>
 
-                <tbody className="divide-y divide-line/10">
-                  {pageJobs.map((job) => {
-                    const progress = progressPercent(job);
+              <tbody className="divide-y divide-line/10">
+                {pageJobs.map((job) => {
+                  const progress = progressPercent(job);
 
-                    return (
-                      <tr
-                        key={job.id}
-                        className="transition-colors hover:bg-surface/40"
-                      >
-                        <td className="px-4 py-3.5">
-                          <p className="font-semibold text-ink">
-                            {job.reference}
-                          </p>
-                          <p className="mt-0.5 text-xs text-ink-muted">
-                            {job.client}
-                          </p>
-                        </td>
+                  return (
+                    <tr
+                      key={job.id}
+                      className="transition-colors hover:bg-surface/40"
+                    >
+                      <td className="px-4 py-3.5">
+                        <p className="font-semibold text-ink">
+                          {job.reference}
+                        </p>
+                        <p className="mt-0.5 text-xs text-ink-muted">
+                          {job.client}
+                        </p>
+                      </td>
 
-                        <td className="px-4 py-3.5">
-                          <p className="text-ink">{job.depot}</p>
-                          <p className="text-xs text-ink-muted">{job.city}</p>
-                        </td>
+                      <td className="px-4 py-3.5">
+                        <p className="text-ink">{job.depot}</p>
+                        <p className="text-xs text-ink-muted">{job.city}</p>
+                      </td>
 
-                        <td className="px-4 py-3.5">
-                          <div className="flex items-center gap-2">
-                            <span className="text-xs font-semibold text-ink">
-                              {job.completedUnits}/{job.units}
-                            </span>
-                            <span className="h-1.5 w-14 overflow-hidden rounded-full bg-line/10">
-                              <span
-                                className={`block h-full rounded-full ${
-                                  progress === 100 ? "bg-pass" : "bg-primary"
-                                }`}
-                                style={{ width: `${progress}%` }}
-                              />
-                            </span>
-                          </div>
-                        </td>
+                      <td className="px-4 py-3.5">
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs font-semibold text-ink">
+                            {job.completedUnits}/{job.units}
+                          </span>
+                          <span className="h-1.5 w-14 overflow-hidden rounded-full bg-line/10">
+                            <span
+                              className={`block h-full rounded-full ${
+                                progress === 100 ? "bg-pass" : "bg-primary"
+                              }`}
+                              style={{ width: `${progress}%` }}
+                            />
+                          </span>
+                        </div>
+                      </td>
 
-                        <td className="px-4 py-3.5 text-xs text-ink-muted">
-                          {job.surveyDate}
-                        </td>
+                      <td className="px-4 py-3.5 text-xs text-ink-muted">
+                        {job.surveyDate}
+                      </td>
 
-                        <td className="px-4 py-3.5">
-                          <SurveyorLabel name={job.surveyor} />
-                        </td>
+                      <td className="px-4 py-3.5">
+                        <SurveyorLabel name={job.surveyor} />
+                      </td>
 
-                        <td className="px-4 py-3.5">
-                          <StatusBadge status={job.status} />
-                        </td>
+                      <td className="px-4 py-3.5">
+                        <StatusBadge status={job.status} />
+                      </td>
 
-                        <td className="px-4 py-3.5 text-right">
-                          <JobAction
-                            job={job}
-                            onAssign={() => setAssignJob(job)}
-                            onView={() => navigate(`/job-survey/${job.id}`)}
-                          />
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+                      <td className="px-4 py-3.5 text-right">
+                        <JobAction
+                          job={job}
+                          onAssign={() => setAssignJob(job)}
+                          onView={() => navigate(`/job-survey/${job.id}`)}
+                        />
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
 
           <div className="grid gap-4 md:grid-cols-2 xl:hidden">
