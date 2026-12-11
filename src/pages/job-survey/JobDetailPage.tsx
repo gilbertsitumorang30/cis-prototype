@@ -254,21 +254,18 @@ const ChecklistSection = ({
   </div>
 );
 
-const unitBadgeClass = (status: ContainerDetail["status"]) => {
-  if (status === "Completed") return "bg-pass-soft text-pass";
-  if (status === "Needs Review") return "bg-warn-soft text-warn";
-  return "bg-surface text-ink-muted";
-};
+const unitStage = (container: ContainerDetail) => {
+  if (container.status === "Completed")
+    return { label: "Completed", className: "bg-pass-soft text-pass" };
+  if (container.status === "Needs Review")
+    return { label: "Needs Review", className: "bg-warn-soft text-warn" };
+  if (!container.surveyor)
+    return { label: "Pending", className: "bg-surface text-ink-muted" };
 
-const AcceptanceChip = ({ accepted }: { accepted: boolean }) => (
-  <span
-    className={`rounded-md px-2 py-0.5 text-[0.62rem] font-semibold ${
-      accepted ? "bg-pass-soft text-pass" : "bg-warn-soft text-warn"
-    }`}
-  >
-    {accepted ? "Accepted" : "Waiting ACC"}
-  </span>
-);
+  return container.acceptedAt
+    ? { label: "Accepted", className: "bg-pass-soft text-pass" }
+    : { label: "Waiting", className: "bg-warn-soft text-warn" };
+};
 
 const JobDetailPage = () => {
   const { jobId } = useParams();
@@ -484,13 +481,10 @@ const JobDetailPage = () => {
                           {container.issueCount === 1 ? "" : "s"}
                         </span>
                       ) : null}
-                      {container.surveyor ? (
-                        <AcceptanceChip accepted={Boolean(container.acceptedAt)} />
-                      ) : null}
                       <span
-                        className={`rounded-md px-2 py-0.5 text-[0.62rem] font-semibold ${unitBadgeClass(container.status)}`}
+                        className={`rounded-md px-2 py-0.5 text-[0.62rem] font-semibold ${unitStage(container).className}`}
                       >
-                        {container.status}
+                        {unitStage(container).label}
                       </span>
                     </div>
                   </button>
@@ -519,16 +513,11 @@ const JobDetailPage = () => {
                     </p>
                   </div>
                 </div>
-                <div className="flex shrink-0 items-center gap-2">
-                  {selected.surveyor ? (
-                    <AcceptanceChip accepted={Boolean(selected.acceptedAt)} />
-                  ) : null}
-                  <span
-                    className={`rounded-md px-2 py-0.5 text-[0.62rem] font-semibold ${unitBadgeClass(selected.status)}`}
-                  >
-                    {selected.status}
-                  </span>
-                </div>
+                <span
+                  className={`shrink-0 rounded-md px-2 py-0.5 text-[0.62rem] font-semibold ${unitStage(selected).className}`}
+                >
+                  {unitStage(selected).label}
+                </span>
               </div>
 
               {submitted ? (

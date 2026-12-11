@@ -26,7 +26,7 @@ export interface ContainerDetail {
   surveyor: string | null;
   /** Set when the surveyor accepted the assignment in the mobile app. */
   acceptedAt: string | null;
-  status: "Completed" | "Needs Review" | "Pending";
+  status: "Completed" | "Needs Review" | "In Progress" | "Pending";
   equipment: ContainerEquipment;
   exterior: ChecklistRow[];
   interior: ChecklistRow[];
@@ -128,6 +128,7 @@ export const buildJobContainers = (job: Job): ContainerDetail[] => {
     const photos = gallery.get(number) ?? [];
     const unit = job.containers?.find((container) => container.number === number);
     const type = unit?.type ?? "ISO Tank";
+    const acceptedAt = unit?.acceptedAt ?? null;
     const needsReview = job.status === "Needs Review";
     const hasIssue = submitted && needsReview && index === 0;
     const tare = 5520 + index * 20;
@@ -156,13 +157,15 @@ export const buildJobContainers = (job: Job): ContainerDetail[] => {
       number,
       type,
       surveyor: unit?.surveyor ?? null,
-      acceptedAt: unit?.acceptedAt ?? null,
+      acceptedAt,
       status:
         job.status === "Completed"
           ? "Completed"
           : job.status === "Needs Review"
             ? "Needs Review"
-            : "Pending",
+            : acceptedAt
+              ? "In Progress"
+              : "Pending",
       equipment: {
         cscApproval: `CSC/ID/2024/${String(1200 + job.id * 13 + index).slice(-4)}`,
         manufactureDate: `20${14 + (index % 6)}-0${1 + (index % 9)}-1${index % 9}`,
