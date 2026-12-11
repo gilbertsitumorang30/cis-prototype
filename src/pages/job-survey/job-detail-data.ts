@@ -23,6 +23,7 @@ export interface ContainerEquipment {
 export interface ContainerDetail {
   number: string;
   type: string;
+  surveyor: string | null;
   status: "Completed" | "Needs Review" | "Pending";
   equipment: ContainerEquipment;
   exterior: ChecklistRow[];
@@ -98,7 +99,7 @@ const buildChecklist = (
     remarks: index === issueIndex ? issueRemark : undefined,
   }));
 
-export const buildJobContainers = (job: Job): ContainerDetail[] => {
+export const buildJobUnitNumbers = (job: Job): string[] => {
   const gallery = groupPhotosByJob(job.reference);
   const numbers = [...gallery.keys()];
 
@@ -112,13 +113,19 @@ export const buildJobContainers = (job: Job): ContainerDetail[] => {
     numbers.push(generateContainerNumber(job.id, numbers.length));
   }
 
+  return numbers;
+};
+
+export const buildJobContainers = (job: Job): ContainerDetail[] => {
+  const gallery = groupPhotosByJob(job.reference);
+  const numbers = buildJobUnitNumbers(job);
+
   const submitted = job.status === "Needs Review" || job.status === "Completed";
 
   return numbers.map((number, index) => {
     const photos = gallery.get(number) ?? [];
-    const type =
-      job.containers?.find((container) => container.number === number)?.type ??
-      "ISO Tank";
+    const unit = job.containers?.find((container) => container.number === number);
+    const type = unit?.type ?? "ISO Tank";
     const needsReview = job.status === "Needs Review";
     const hasIssue = submitted && needsReview && index === 0;
     const tare = 5520 + index * 20;
@@ -146,6 +153,7 @@ export const buildJobContainers = (job: Job): ContainerDetail[] => {
     return {
       number,
       type,
+      surveyor: unit?.surveyor ?? null,
       status:
         job.status === "Completed"
           ? "Completed"

@@ -5,6 +5,7 @@ import PhotoLightbox from "../photo-gallery/PhotoLightbox.tsx";
 import type { ChecklistRow, ContainerDetail } from "./job-detail-data.ts";
 import { buildJobContainers } from "./job-detail-data.ts";
 import { getJobById } from "./job-store.ts";
+import { getAssignedSurveyors } from "./job-assignment.ts";
 import { JobStatusBadge } from "./JobStatusBadge.tsx";
 
 const cardClass = "rounded-lg border border-line/15 bg-page";
@@ -295,11 +296,18 @@ const JobDetailPage = () => {
   const submitted =
     job.status === "Needs Review" || job.status === "Completed";
   const needsReview = job.status === "Needs Review";
+  const surveyorNames = getAssignedSurveyors(job);
+  const surveyorSummary =
+    surveyorNames.length === 0
+      ? "Unassigned"
+      : surveyorNames.length === 1
+        ? surveyorNames[0]
+        : `${surveyorNames.length} surveyors`;
 
   const events = [
     { label: "Job created", at: job.createdAt },
     job.assignedAt
-      ? { label: `Assigned to ${job.surveyor ?? "surveyor"}`, at: job.assignedAt }
+      ? { label: `Assigned to ${surveyorSummary}`, at: job.assignedAt }
       : null,
     job.submittedAt
       ? { label: "Submitted for review", at: job.submittedAt }
@@ -367,7 +375,7 @@ const JobDetailPage = () => {
         <Field label="Depot" value={`${job.depot}, ${job.city}`} />
         <Field label="Survey date" value={job.surveyDate} />
         <Field label="Pickup / due" value={formatDate(job.dueDate)} />
-        <Field label="Surveyor" value={job.surveyor ?? "Unassigned"} />
+        <Field label="Surveyor" value={surveyorSummary} />
         <Field
           label="Units"
           value={`${job.completedUnits} / ${job.units} surveyed`}
@@ -413,8 +421,9 @@ const JobDetailPage = () => {
                       <p className="truncate text-sm font-semibold text-ink">
                         {container.number}
                       </p>
-                      <p className="mt-0.5 text-xs text-ink-muted">
-                        {container.type} · {container.photos.length} photos
+                      <p className="mt-0.5 truncate text-xs text-ink-muted">
+                        {container.type} · {container.photos.length} photos ·{" "}
+                        {container.surveyor ?? "Unassigned"}
                       </p>
                     </div>
 

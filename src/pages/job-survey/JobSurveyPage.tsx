@@ -2,13 +2,18 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import type { Job, JobStatus } from "./job-survey-data.ts";
+import { surveyors } from "./job-survey-data.ts";
 import { primaryButtonClass } from "./form-styles.ts";
 import { PlusIcon, SearchIcon, UserPlusIcon } from "./icons.tsx";
 import CreateJobDialog from "./CreateJobDialog.tsx";
 import type { NewJobInput } from "./CreateJobDialog.tsx";
 import AssignSurveyorDialog from "./AssignSurveyorDialog.tsx";
 import { JobStatusBadge } from "./JobStatusBadge.tsx";
-import { addJob, getJobs, updateJob } from "./job-store.ts";
+import { addJob, assignUnits, getJobs } from "./job-store.ts";
+import {
+  getAssignedSurveyors,
+  getAssignedUnitCount,
+} from "./job-assignment.ts";
 import { getJobSearchValues } from "./job-search.ts";
 import JobCommandPalette from "./JobCommandPalette.tsx";
 
@@ -81,8 +86,16 @@ const StatusBadge = ({ status }: { status: JobStatus }) => (
   <JobStatusBadge status={status} />
 );
 
-const SurveyorLabel = ({ name }: { name: string | null }) => {
-  if (!name) {
+const SurveyorLabel = ({
+  names,
+  assignedUnits,
+  totalUnits,
+}: {
+  names: string[];
+  assignedUnits: number;
+  totalUnits: number;
+}) => {
+  if (names.length === 0) {
     return (
       <div className="flex items-center gap-2">
         <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-warn/15 text-xs font-semibold text-warn dark:bg-warn/20">
@@ -95,12 +108,44 @@ const SurveyorLabel = ({ name }: { name: string | null }) => {
     );
   }
 
+  if (names.length === 1) {
+    return (
+      <div className="flex min-w-0 items-center gap-2">
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-ocean-100 text-[0.6rem] font-semibold text-ocean-700 dark:bg-lime-500/15 dark:text-lime-300">
+          {initials(names[0])}
+        </span>
+        <span className="min-w-0">
+          <span className="block truncate text-xs text-ink">{names[0]}</span>
+          {assignedUnits < totalUnits ? (
+            <span className="block text-[0.65rem] text-ink-muted">
+              {assignedUnits} of {totalUnits} units
+            </span>
+          ) : null}
+        </span>
+      </div>
+    );
+  }
+
   return (
-    <div className="flex items-center gap-2">
-      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-ocean-100 text-[0.6rem] font-semibold text-ocean-700 dark:bg-lime-500/15 dark:text-lime-300">
-        {initials(name)}
+    <div className="flex min-w-0 items-center gap-2">
+      <span className="flex shrink-0 -space-x-1.5">
+        {names.slice(0, 2).map((name) => (
+          <span
+            key={name}
+            className="flex h-7 w-7 items-center justify-center rounded-full bg-ocean-100 text-[0.6rem] font-semibold text-ocean-700 ring-2 ring-page dark:bg-lime-500/15 dark:text-lime-300"
+          >
+            {initials(name)}
+          </span>
+        ))}
       </span>
-      <span className="truncate text-xs text-ink">{name}</span>
+      <span className="min-w-0">
+        <span className="block truncate text-xs text-ink">
+          {names.length} surveyors
+        </span>
+        <span className="block text-[0.65rem] text-ink-muted">
+          {assignedUnits} of {totalUnits} units
+        </span>
+      </span>
     </div>
   );
 };
@@ -122,7 +167,7 @@ const JobAction = ({
         className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-ocean-700 transition-colors hover:bg-ocean-50 dark:text-lime-300 dark:hover:bg-lime-500/10"
       >
         <UserPlusIcon className="h-3.5 w-3.5" />
-        {job.surveyor ? "Reassign" : "Assign"}
+        {getAssignedSurveyors(job).length > 0 ? "Reassign" : "Assign"}
       </button>
     );
   }
@@ -160,9 +205,8 @@ const JobSurveyPage = () => {
     [jobList],
   );
   const surveyorOptions = useMemo(
-    () =>
-      [...new Set(jobList.map((job) => job.surveyor).filter(Boolean))].sort() as string[],
-    [jobList],
+    () => surveyors.map((surveyor) => surveyor.name),
+    [],
   );
 
   const rawClient = searchParams.get("client") ?? "All";
@@ -319,23 +363,29 @@ const JobSurveyPage = () => {
     toast.success(`Job ${reference} created`);
   };
 
-  const handleAssignSurveyor = (surveyorName: string) => {
+  const handleAssignSurveyor = (
+    surveyorName: string,
+    unitNumbers: string[],
+  ) => {
     if (!assignJob) return;
 
-    updateJob(assignJob.id, {
-      surveyor: surveyorName,
-      assignedAt: assignJob.assignedAt ?? new Date().toISOString(),
-    });
+    assignUnits(assignJob.id, unitNumbers, surveyorName);
 
     setJobList(getJobs());
     setAssignJob(null);
-    toast.success(`${surveyorName} assigned to ${assignJob.reference}`);
+
+    const unitLabel =
+      unitNumbers.length === 1 ? "1 unit" : `${unitNumbers.length} units`;
+    toast.success(
+      `${unitLabel} of ${assignJob.reference} assigned to ${surveyorName}`,
+    );
   };
 
   const matchesFilters = (job: Job) => {
     if (client !== "All" && job.client !== client) return false;
     if (depot !== "All" && job.depot !== depot) return false;
-    if (surveyor !== "All" && job.surveyor !== surveyor) return false;
+    if (surveyor !== "All" && !getAssignedSurveyors(job).includes(surveyor))
+      return false;
     return true;
   };
 
@@ -598,7 +648,11 @@ const JobSurveyPage = () => {
                       </td>
 
                       <td className="px-4 py-3.5">
-                        <SurveyorLabel name={job.surveyor} />
+                        <SurveyorLabel
+                          names={getAssignedSurveyors(job)}
+                          assignedUnits={getAssignedUnitCount(job)}
+                          totalUnits={job.units}
+                        />
                       </td>
 
                       <td className="px-4 py-3.5">
@@ -659,7 +713,11 @@ const JobSurveyPage = () => {
                 </dl>
 
                 <div className="mt-4 flex items-center justify-between gap-3 border-t border-line/10 pt-3">
-                  <SurveyorLabel name={job.surveyor} />
+                  <SurveyorLabel
+                          names={getAssignedSurveyors(job)}
+                          assignedUnits={getAssignedUnitCount(job)}
+                          totalUnits={job.units}
+                        />
                   <JobAction
                     job={job}
                     onAssign={() => setAssignJob(job)}

@@ -1,5 +1,6 @@
 import type { Job, JobStatus } from "./job-survey-data.ts";
 import { jobs } from "./job-survey-data.ts";
+import { buildJobUnitNumbers } from "./job-detail-data.ts";
 
 /**
  * In-memory job store for the prototype.
@@ -11,28 +12,68 @@ import { jobs } from "./job-survey-data.ts";
 
 type StatusSource = Pick<
   Job,
-  "completedAt" | "completedUnits" | "units" | "surveyor"
+  "completedAt" | "completedUnits" | "units" | "containers" | "surveyor"
 >;
+
+const hasSurveyor = (job: StatusSource) =>
+  (job.containers ?? []).some((container) => Boolean(container.surveyor)) ||
+  Boolean(job.surveyor);
 
 /**
  * Status follows the work, it is never set by hand:
  * approved → Completed, every unit submitted → Needs Review, some progress →
- * In Progress, someone assigned → Assigned, otherwise Unassigned.
+ * In Progress, anyone assigned → Assigned, otherwise Unassigned.
  */
 export const deriveJobStatus = (job: StatusSource): JobStatus => {
   if (job.completedAt) return "Completed";
   if (job.units > 0 && job.completedUnits >= job.units) return "Needs Review";
   if (job.completedUnits > 0) return "In Progress";
-  if (job.surveyor) return "Assigned";
+  if (hasSurveyor(job)) return "Assigned";
   return "Unassigned";
 };
 
-const withDerivedStatus = (job: Job): Job => ({
-  ...job,
-  status: deriveJobStatus(job),
-});
+/**
+ * Every job carries one row per unit so a job can be split between surveyors.
+ * Mock jobs that only had a single surveyor get that surveyor on every unit.
+ */
+const withUnits = (job: Job): Job => {
+  const numbers = buildJobUnitNumbers(job);
+  const legacySurveyor = job.containers?.length ? null : job.surveyor;
 
-let store: Job[] = jobs.map(withDerivedStatus);
+  const containers = numbers.map((number) => {
+    const existing = job.containers?.find(
+      (container) => container.number === number,
+    );
+
+    return {
+      number,
+      type: existing?.type ?? "ISO Tank",
+      surveyor: existing?.surveyor ?? legacySurveyor ?? null,
+    };
+  });
+
+  const names = [
+    ...new Set(
+      containers
+        .map((container) => container.surveyor)
+        .filter((name): name is string => Boolean(name)),
+    ),
+  ];
+
+  return {
+    ...job,
+    containers,
+    surveyor: names.length === 1 ? names[0] : null,
+  };
+};
+
+const normalize = (job: Job): Job => {
+  const withDerived = withUnits(job);
+
+  return { ...withDerived, status: deriveJobStatus(withDerived) };
+};
+
+let store: Job[] = jobs.map(normalize);
 
 export const getJobs = () => store;
 
@@ -40,11 +81,34 @@ export const getJobById = (id: number) =>
   store.find((job) => job.id === id) ?? null;
 
 export const addJob = (job: Job) => {
-  store = [withDerivedStatus(job), ...store];
+  store = [normalize(job), ...store];
 };
 
 export const updateJob = (id: number, patch: Partial<Job>) => {
   store = store.map((job) =>
-    job.id === id ? withDerivedStatus({ ...job, ...patch }) : job,
+    job.id === id ? normalize({ ...job, ...patch }) : job,
   );
+};
+
+/** Assign the given units to one surveyor without touching the other units. */
+export const assignUnits = (
+  id: number,
+  unitNumbers: string[],
+  surveyorName: string,
+) => {
+  store = store.map((job) => {
+    if (job.id !== id) return job;
+
+    const containers = job.containers?.map((container) =>
+      unitNumbers.includes(container.number)
+        ? { ...container, surveyor: surveyorName }
+        : container,
+    );
+
+    return normalize({
+      ...job,
+      containers,
+      assignedAt: job.assignedAt ?? new Date().toISOString(),
+    });
+  });
 };

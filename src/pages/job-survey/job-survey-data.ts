@@ -31,7 +31,11 @@ export interface Job {
   clientReference?: string;
   priority?: string;
   notes?: string;
-  containers?: { number: string; type: string }[];
+  containers?: {
+    number: string;
+    type: string;
+    surveyor?: string | null;
+  }[];
 }
 
 export interface Surveyor {
