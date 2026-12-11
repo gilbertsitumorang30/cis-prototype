@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import type { GalleryPhoto } from "../photo-gallery/gallery-data.ts";
 import PhotoLightbox from "../photo-gallery/PhotoLightbox.tsx";
@@ -123,6 +123,36 @@ const WrenchIcon = () => (
   </svg>
 );
 
+const ChevronDownIcon = ({ open }: { open: boolean }) => (
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={1.8}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+    className={`h-3.5 w-3.5 transition-transform ${open ? "" : "-rotate-90"}`}
+  >
+    <path d="m6 9 6 6 6-6" />
+  </svg>
+);
+
+const StepIcon = ({ direction }: { direction: "prev" | "next" }) => (
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={1.8}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+    className="h-4 w-4"
+  >
+    <path d={direction === "prev" ? "m15 18-6-6 6-6" : "m9 6 6 6-6 6"} />
+  </svg>
+);
+
 const formatDate = (value: string) => {
   if (!value) return "—";
   const date = new Date(`${value}T00:00:00`);
@@ -198,46 +228,99 @@ const CardHeader = ({
   </div>
 );
 
-const ChecklistSection = ({
+const DetailSection = ({
   title,
-  rows,
   icon,
   tone,
+  open,
+  onToggle,
+  aside,
+  children,
 }: {
   title: string;
-  rows: ChecklistRow[];
   icon: React.ReactNode;
   tone: string;
+  open: boolean;
+  onToggle: () => void;
+  aside?: React.ReactNode;
+  children: React.ReactNode;
 }) => (
-  <div className="mt-5">
-    <div className="flex items-center gap-2">
+  <section className="overflow-hidden rounded-lg border border-line/15">
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-expanded={open}
+      className="flex w-full items-center gap-2 px-3 py-2.5 text-left transition-colors hover:bg-surface/60"
+    >
       <span
         className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md ${tone}`}
       >
         {icon}
       </span>
-      <h4 className="text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-ink-muted">
+      <h4 className="min-w-0 flex-1 truncate text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-ink-muted">
         {title}
       </h4>
-    </div>
-    <ul className="mt-2 divide-y divide-line/10 rounded-lg border border-line/15">
-      {rows.map((row) => (
-        <li
-          key={row.label}
-          className="flex items-start justify-between gap-3 px-3 py-2"
-        >
-          <div className="min-w-0">
-            <p className="text-sm text-ink">{row.label}</p>
-            {row.remarks ? (
-              <p className="mt-0.5 text-xs text-ink-muted">{row.remarks}</p>
-            ) : null}
-          </div>
-          <ResultBadge result={row.result} />
-        </li>
-      ))}
-    </ul>
-  </div>
+      {aside}
+      <span className="shrink-0 text-ink-muted">
+        <ChevronDownIcon open={open} />
+      </span>
+    </button>
+
+    {open ? <div className="border-t border-line/10 p-3">{children}</div> : null}
+  </section>
 );
+
+const ChecklistSection = ({
+  title,
+  rows,
+  icon,
+  tone,
+  open,
+  onToggle,
+}: {
+  title: string;
+  rows: ChecklistRow[];
+  icon: React.ReactNode;
+  tone: string;
+  open: boolean;
+  onToggle: () => void;
+}) => {
+  const passCount = rows.filter(
+    (row) => row.result === "YES" || row.result === "FIT",
+  ).length;
+
+  return (
+    <DetailSection
+      title={title}
+      icon={icon}
+      tone={tone}
+      open={open}
+      onToggle={onToggle}
+      aside={
+        <span className="shrink-0 text-[0.62rem] font-semibold text-ink-muted">
+          {passCount}/{rows.length}
+        </span>
+      }
+    >
+      <ul className="grid gap-px overflow-hidden rounded-md border border-line/10 bg-line/10 xl:grid-cols-2">
+        {rows.map((row) => (
+          <li
+            key={row.label}
+            className="flex items-start justify-between gap-3 bg-page px-3 py-2"
+          >
+            <div className="min-w-0">
+              <p className="text-sm text-ink">{row.label}</p>
+              {row.remarks ? (
+                <p className="mt-0.5 text-xs text-ink-muted">{row.remarks}</p>
+              ) : null}
+            </div>
+            <ResultBadge result={row.result} />
+          </li>
+        ))}
+      </ul>
+    </DetailSection>
+  );
+};
 
 const unitStage = (container: ContainerDetail) => {
   if (container.status === "Completed")
@@ -261,6 +344,10 @@ const JobDetailPage = () => {
   );
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const [closedSections, setClosedSections] = useState<Record<string, boolean>>(
+    {},
+  );
+  const formRef = useRef<HTMLElement>(null);
 
   if (!job) {
     return (
@@ -283,8 +370,8 @@ const JobDetailPage = () => {
     );
   }
 
-  const selected =
-    containers[Math.min(selectedIndex, containers.length - 1)] ?? null;
+  const activeIndex = Math.min(selectedIndex, containers.length - 1);
+  const selected = containers[activeIndex] ?? null;
   const submitted =
     job.status === "Needs Review" || job.status === "Completed";
   const needsReview = job.status === "Needs Review";
@@ -353,6 +440,24 @@ const JobDetailPage = () => {
 
   const photos: GalleryPhoto[] = selected?.photos ?? [];
 
+  const sectionIds = ["equipment", "exterior", "interior", "valves", "seals"];
+  const sectionOpen = (id: string) => !closedSections[id];
+  const toggleSection = (id: string) =>
+    setClosedSections((current) => ({ ...current, [id]: !current[id] }));
+  const allSectionsClosed = sectionIds.every((id) => closedSections[id]);
+  const toggleAllSections = () =>
+    setClosedSections(
+      allSectionsClosed
+        ? {}
+        : Object.fromEntries(sectionIds.map((id) => [id, true])),
+    );
+
+  const selectUnit = (index: number) => {
+    setSelectedIndex(index);
+    setLightboxIndex(null);
+    formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
   return (
     <div className="space-y-6">
       <div>
@@ -415,8 +520,73 @@ const JobDetailPage = () => {
       </dl>
 
       <div className="grid gap-4 lg:grid-cols-3">
-        <div className="space-y-4 lg:col-span-2">
-          <section className={`${cardClass} overflow-hidden`}>
+        <div className="min-w-0 space-y-4 lg:col-span-2">
+          {selected ? (
+            <div className="sticky top-16 z-20 w-full min-w-0 rounded-lg border border-line/20 bg-page px-3 py-2 shadow-sm">
+              <div className="flex min-w-0 items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => selectUnit(Math.max(0, activeIndex - 1))}
+                  disabled={activeIndex === 0}
+                  aria-label="Previous unit"
+                  title="Previous unit"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-line/25 text-ink-muted transition-colors hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <StepIcon direction="prev" />
+                </button>
+
+                <select
+                  id="unit-select"
+                  value={activeIndex}
+                  onChange={(event) => selectUnit(Number(event.target.value))}
+                  aria-label="Select unit"
+                  className="h-9 w-full min-w-0 flex-1 rounded-md border border-line/25 bg-page px-2 text-sm font-medium text-ink outline-none transition focus:border-focus focus:ring-2 focus:ring-focus/15"
+                >
+                  {containers.map((container, index) => (
+                    <option key={container.number} value={index}>
+                      {container.number} · {unitStage(container).label}
+                    </option>
+                  ))}
+                </select>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    selectUnit(Math.min(containers.length - 1, activeIndex + 1))
+                  }
+                  disabled={activeIndex === containers.length - 1}
+                  aria-label="Next unit"
+                  title="Next unit"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-line/25 text-ink-muted transition-colors hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <StepIcon direction="next" />
+                </button>
+              </div>
+
+              <div className="mt-1.5 flex items-center gap-2 px-1">
+                <span
+                  className={`shrink-0 rounded-md px-2 py-0.5 text-[0.6rem] font-semibold ${unitStage(selected).className}`}
+                >
+                  {unitStage(selected).label}
+                </span>
+                <p className="min-w-0 flex-1 truncate text-[0.68rem] text-ink-muted">
+                  {selected.type}
+                  {selected.surveyor ? ` · ${selected.surveyor}` : ""}
+                  {selected.acceptedAt
+                    ? ` · accepted ${formatDateTime(selected.acceptedAt)}`
+                    : ""}
+                </p>
+                <span className="shrink-0 text-[0.65rem] text-ink-muted">
+                  {activeIndex + 1} / {containers.length}
+                </span>
+              </div>
+            </div>
+          ) : null}
+
+          <section
+            ref={formRef}
+            className={`${cardClass} scroll-mt-40 overflow-hidden`}
+          >
             <CardHeader
               icon={<BoxIcon />}
               tone="bg-ocean-100 text-ocean-700 dark:bg-ocean-800/60 dark:text-ocean-100"
@@ -433,105 +603,94 @@ const JobDetailPage = () => {
               }
             />
 
-            <div className="px-5 py-4">
-              <label
-                htmlFor="unit-select"
-                className="text-[0.62rem] font-semibold uppercase tracking-[0.12em] text-ink-muted"
-              >
-                Unit
-              </label>
-
-              <div className="mt-1.5 flex flex-wrap items-center gap-2">
-                <select
-                  id="unit-select"
-                  value={selectedIndex}
-                  onChange={(event) => {
-                    setSelectedIndex(Number(event.target.value));
-                    setLightboxIndex(null);
-                  }}
-                  className="h-10 w-full max-w-md rounded-lg border border-line/25 bg-page px-3 text-sm font-medium text-ink outline-none transition focus:border-focus focus:ring-2 focus:ring-focus/15"
-                >
-                  {containers.map((container, index) => (
-                    <option key={container.number} value={index}>
-                      {container.number} · {unitStage(container).label}
-                    </option>
-                  ))}
-                </select>
-
-                {selected && selected.issueCount > 0 ? (
-                  <span className="text-[0.65rem] font-semibold text-warn">
-                    {selected.issueCount} finding
-                    {selected.issueCount === 1 ? "" : "s"}
-                  </span>
-                ) : null}
-              </div>
-
-              <p className="mt-2 text-xs text-ink-muted">
-                {selected
-                  ? `${selected.type}${selected.surveyor ? ` · ${selected.surveyor}` : ""}${
-                      selected.acceptedAt
-                        ? ` · accepted ${formatDateTime(selected.acceptedAt)}`
-                        : ""
-                    }`
-                  : "Choose a unit to see its survey result and photos."}
-              </p>
-            </div>
-
             {selected ? (
-              <div className="border-t border-line/10 p-5">
+              <div className="p-5">
+                <div className="mb-3 flex items-center justify-between gap-3">
+                  <p className="text-xs text-ink-muted">
+                    {selected.issueCount > 0
+                      ? `${selected.issueCount} finding${selected.issueCount === 1 ? "" : "s"}`
+                      : "No findings recorded"}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={toggleAllSections}
+                    className="shrink-0 text-xs font-medium text-primary transition-colors hover:underline dark:text-lime-300"
+                  >
+                    {allSectionsClosed ? "Expand all" : "Collapse all"}
+                  </button>
+                </div>
+
                 {submitted ? (
-                  <>
-                    <h4 className="text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-ink-muted">
-                      Equipment data
-                    </h4>
-                    <dl className="mt-2 grid gap-3 rounded-lg border border-line/15 bg-surface/50 p-3 sm:grid-cols-2 xl:grid-cols-3">
-                      <Field
-                        label="CSC approval no"
-                        value={selected.equipment.cscApproval}
-                      />
-                      <Field
-                        label="Date of manufacture"
-                        value={selected.equipment.manufactureDate}
-                      />
-                      <Field
-                        label="Last test"
-                        value={selected.equipment.lastTest}
-                      />
-                      <Field
-                        label="Max gross weight"
-                        value={selected.equipment.maxGross}
-                      />
-                      <Field
-                        label="Payload"
-                        value={selected.equipment.payload}
-                      />
-                      <Field label="Tare" value={selected.equipment.tare} />
-                      <Field
-                        label="Capacity"
-                        value={selected.equipment.capacity}
-                      />
-                    </dl>
+                  <div className="space-y-3">
+                    <DetailSection
+                      title="Equipment data"
+                      icon={<BoxIcon />}
+                      tone="bg-ocean-100 text-ocean-700 dark:bg-ocean-800/60 dark:text-ocean-100"
+                      open={sectionOpen("equipment")}
+                      onToggle={() => toggleSection("equipment")}
+                    >
+                      <dl className="grid gap-3 rounded-lg border border-line/15 bg-surface/50 p-3 sm:grid-cols-2 xl:grid-cols-3">
+                        <Field
+                          label="CSC approval no"
+                          value={selected.equipment.cscApproval}
+                        />
+                        <Field
+                          label="Date of manufacture"
+                          value={selected.equipment.manufactureDate}
+                        />
+                        <Field
+                          label="Last test"
+                          value={selected.equipment.lastTest}
+                        />
+                        <Field
+                          label="Max gross weight"
+                          value={selected.equipment.maxGross}
+                        />
+                        <Field
+                          label="Payload"
+                          value={selected.equipment.payload}
+                        />
+                        <Field label="Tare" value={selected.equipment.tare} />
+                        <Field
+                          label="Capacity"
+                          value={selected.equipment.capacity}
+                        />
+                      </dl>
+                    </DetailSection>
 
-                  <ChecklistSection
-                    title="Exterior — clear of cargo contamination"
-                    rows={selected.exterior}
-                    icon={<BoxIcon />}
-                    tone="bg-lime-100 text-lime-800 dark:bg-lime-500/15 dark:text-lime-300"
-                  />
-                  <ChecklistSection
-                    title="Interior"
-                    rows={selected.interior}
-                    icon={<DropIcon />}
-                    tone="bg-ocean-100 text-ocean-700 dark:bg-ocean-800/60 dark:text-ocean-100"
-                  />
-                  <ChecklistSection
-                    title="Valves / fittings"
-                    rows={selected.valves}
-                    icon={<WrenchIcon />}
-                    tone="bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300"
-                  />
+                    <ChecklistSection
+                      title="Exterior — clear of cargo contamination"
+                      rows={selected.exterior}
+                      icon={<BoxIcon />}
+                      tone="bg-lime-100 text-lime-800 dark:bg-lime-500/15 dark:text-lime-300"
+                      open={sectionOpen("exterior")}
+                      onToggle={() => toggleSection("exterior")}
+                    />
+                    <ChecklistSection
+                      title="Interior"
+                      rows={selected.interior}
+                      icon={<DropIcon />}
+                      tone="bg-ocean-100 text-ocean-700 dark:bg-ocean-800/60 dark:text-ocean-100"
+                      open={sectionOpen("interior")}
+                      onToggle={() => toggleSection("interior")}
+                    />
+                    <ChecklistSection
+                      title="Valves / fittings"
+                      rows={selected.valves}
+                      icon={<WrenchIcon />}
+                      tone="bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300"
+                      open={sectionOpen("valves")}
+                      onToggle={() => toggleSection("valves")}
+                    />
 
-                  <div className="mt-5 grid gap-3 sm:grid-cols-2">
+                    <DetailSection
+                      title="Seals & remarks"
+                      icon={<WrenchIcon />}
+                      tone="bg-ocean-100 text-ocean-700 dark:bg-ocean-800/60 dark:text-ocean-100"
+                      open={sectionOpen("seals")}
+                      onToggle={() => toggleSection("seals")}
+                    >
+                      <div className="grid gap-3 sm:grid-cols-2">
                     <div className="rounded-lg border border-line/15 p-3">
                       <p className="text-[0.62rem] font-semibold uppercase tracking-[0.12em] text-ink-muted">
                         Tank seal numbers
@@ -572,15 +731,16 @@ const JobDetailPage = () => {
                         </span>
                       </p>
                     </div>
+                      </div>
+                    </DetailSection>
                   </div>
-                </>
-              ) : (
-                <p className="mt-4 rounded-lg border border-dashed border-line/25 bg-surface/60 px-4 py-6 text-center text-sm text-ink-muted">
-                  {selected.acceptedAt
-                    ? "Surveyor has confirmed this unit. The form will appear here once it is submitted."
-                    : "This unit has not been submitted for review yet."}
-                </p>
-              )}
+                ) : (
+                  <p className="mt-4 rounded-lg border border-dashed border-line/25 bg-surface/60 px-4 py-6 text-center text-sm text-ink-muted">
+                    {selected.acceptedAt
+                      ? "Surveyor has confirmed this unit. The form will appear here once it is submitted."
+                      : "This unit has not been submitted for review yet."}
+                  </p>
+                )}
               </div>
             ) : null}
           </section>
