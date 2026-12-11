@@ -26,21 +26,11 @@ const AssignSurveyorDialog = ({
   );
 
   const units = job.containers ?? [];
-  const [selectedUnits, setSelectedUnits] = useState<string[]>(() => {
-    const unassigned = units
+  const [selectedUnits, setSelectedUnits] = useState<string[]>(() =>
+    units
       .filter((unit) => !unit.surveyor)
-      .map((unit) => unit.number);
-
-    if (unassigned.length > 0) return unassigned;
-
-    if (job.surveyor) {
-      return units
-        .filter((unit) => unit.surveyor === job.surveyor)
-        .map((unit) => unit.number);
-    }
-
-    return [];
-  });
+      .map((unit) => unit.number),
+  );
 
   const [query, setQuery] = useState("");
 
@@ -72,9 +62,16 @@ const AssignSurveyorDialog = ({
     onAssign(surveyor.name, selectedUnits);
   };
 
-  const allUnitsSelected = units.length > 0 && selectedUnits.length === units.length;
+  const allUnitsSelected =
+    units.some((unit) => !unit.surveyor) &&
+    units
+      .filter((unit) => !unit.surveyor)
+      .every((unit) => selectedUnits.includes(unit.number));
 
   const toggleUnit = (unitNumber: string) => {
+    const unit = units.find((item) => item.number === unitNumber);
+    if (!unit || unit.surveyor) return;
+
     setSelectedUnits((current) =>
       current.includes(unitNumber)
         ? current.filter((number) => number !== unitNumber)
@@ -274,33 +271,41 @@ const AssignSurveyorDialog = ({
                   type="button"
                   onClick={() =>
                     setSelectedUnits(
-                      allUnitsSelected ? [] : units.map((unit) => unit.number),
+                      allUnitsSelected
+                        ? []
+                        : units
+                            .filter((unit) => !unit.surveyor)
+                            .map((unit) => unit.number),
                     )
                   }
                   className="text-xs font-medium text-primary transition-colors hover:underline dark:text-lime-300"
                 >
-                  {allUnitsSelected ? "Clear all" : "Select all"}
+                  {allUnitsSelected ? "Clear all" : "Select unassigned"}
                 </button>
               </div>
 
               <div className="mt-3 max-h-48 space-y-1.5 overflow-y-auto pr-1">
                 {units.map((unit) => {
+                  const assigned = Boolean(unit.surveyor);
                   const checked = selectedUnits.includes(unit.number);
 
                   return (
                     <label
                       key={unit.number}
-                      className={`flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2 transition-colors ${
-                        checked
-                          ? "border-ocean-300 bg-ocean-50/60 dark:border-lime-400/40 dark:bg-lime-500/5"
-                          : "border-line/15 hover:bg-surface"
+                      className={`flex items-center gap-3 rounded-lg border px-3 py-2 transition-colors ${
+                        assigned
+                          ? "cursor-not-allowed border-line/10 bg-surface/60"
+                          : checked
+                            ? "cursor-pointer border-ocean-300 bg-ocean-50/60 dark:border-lime-400/40 dark:bg-lime-500/5"
+                            : "cursor-pointer border-line/15 hover:bg-surface"
                       }`}
                     >
                       <input
                         type="checkbox"
                         checked={checked}
+                        disabled={assigned}
                         onChange={() => toggleUnit(unit.number)}
-                        className="h-4 w-4 shrink-0 accent-ocean-600"
+                        className="h-4 w-4 shrink-0 accent-ocean-600 disabled:cursor-not-allowed"
                       />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-xs font-medium text-ink">
@@ -311,13 +316,20 @@ const AssignSurveyorDialog = ({
                           {unit.surveyor ? ` · ${unit.surveyor}` : " · Unassigned"}
                         </span>
                       </span>
+                      {assigned ? (
+                        <span className="shrink-0 rounded-md bg-ocean-100 px-2 py-0.5 text-[0.6rem] font-semibold text-ocean-700 dark:bg-ocean-800/50 dark:text-ocean-100">
+                          Assigned
+                        </span>
+                      ) : null}
                     </label>
                   );
                 })}
               </div>
 
               <p className="mt-2 text-xs text-ink-muted">
-                {selectedUnits.length} of {units.length} units selected
+                {selectedUnits.length} of{" "}
+                {units.filter((unit) => !unit.surveyor).length} unassigned units
+                selected
               </p>
             </div>
           </div>

@@ -68,8 +68,14 @@ const tabs = [
 
 type Tab = (typeof tabs)[number];
 
-const canAssign = (status: JobStatus) =>
-  status === "Draft" || status === "Assigned" || status === "In Progress";
+const canAssign = (job: Job) => {
+  const assignmentAllowed =
+    job.status === "Draft" ||
+    job.status === "Assigned" ||
+    job.status === "In Progress";
+
+  return assignmentAllowed && getAssignedUnitCount(job) < job.units;
+};
 
 const initials = (name: string) =>
   name
@@ -159,7 +165,7 @@ const JobAction = ({
   onAssign: () => void;
   onView: () => void;
 }) => {
-  if (canAssign(job.status)) {
+  if (canAssign(job)) {
     return (
       <button
         type="button"
@@ -167,7 +173,7 @@ const JobAction = ({
         className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-ocean-700 transition-colors hover:bg-ocean-50 dark:text-lime-300 dark:hover:bg-lime-500/10"
       >
         <UserPlusIcon className="h-3.5 w-3.5" />
-        {getAssignedSurveyors(job).length > 0 ? "Reassign" : "Assign"}
+        Assign
       </button>
     );
   }
