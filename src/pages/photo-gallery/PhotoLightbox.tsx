@@ -91,7 +91,7 @@ const PhotoLightbox = ({
           <CloseIcon className="h-5 w-5" />
         </button>
 
-        <div className="relative flex min-h-[38vh] flex-1 items-center justify-center bg-cis-charcoal p-4 sm:p-8 lg:min-h-[70vh]">
+        <div className="relative flex min-h-[38vh] shrink-0 items-center justify-center overflow-hidden bg-cis-charcoal p-4 sm:p-8 lg:min-h-[70vh] lg:flex-1 lg:shrink">
           <span
             aria-label={`Photo ${activeIndex + 1} of ${photos.length} in this survey`}
             className="absolute left-4 top-4 rounded-full bg-cis-charcoal/70 px-2.5 py-1 text-xs font-medium text-white backdrop-blur"
@@ -102,7 +102,7 @@ const PhotoLightbox = ({
           <img
             src={photo.src}
             alt={photo.caption}
-            className="max-h-[52vh] w-auto max-w-full object-contain lg:max-h-[72vh]"
+            className="max-h-[50vh] w-auto max-w-full object-contain lg:max-h-[72vh]"
           />
 
           {photos.length > 1 && (
