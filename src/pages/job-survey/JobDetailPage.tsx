@@ -346,7 +346,13 @@ const JobDetailPage = () => {
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [closedSections, setClosedSections] = useState<Record<string, boolean>>(
-    {},
+    {
+      equipment: true,
+      exterior: true,
+      interior: true,
+      valves: true,
+      seals: true,
+    },
   );
   const [revisionTarget, setRevisionTarget] = useState<string | null>(null);
   const [revisionNote, setRevisionNote] = useState("");
@@ -658,57 +664,6 @@ const JobDetailPage = () => {
                   </button>
                 </div>
 
-                {selected.revisionNote ? (
-                  <div className="mb-3 rounded-lg border border-fail/30 bg-fail-soft/50 px-3 py-2.5">
-                    <p className="text-xs font-semibold text-fail">
-                      Revision requested
-                      {selected.revisionRequestedAt
-                        ? ` · ${formatDateTime(selected.revisionRequestedAt)}`
-                        : ""}
-                    </p>
-                    <p className="mt-1 text-xs text-ink">
-                      {selected.revisionNote}
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => markResubmitted(selected.number)}
-                      className="mt-2 text-xs font-medium text-primary transition-colors hover:underline dark:text-lime-300"
-                    >
-                      Mark resubmitted (surveyor)
-                    </button>
-                  </div>
-                ) : selected.approvedAt ? (
-                  <div className="mb-3 rounded-lg border border-pass/30 bg-pass-soft/40 px-3 py-2.5 text-xs text-ink">
-                    <span className="font-semibold text-pass">Approved</span> by
-                    Administrator · {formatDateTime(selected.approvedAt)}
-                  </div>
-                ) : job.status === "Needs Review" ? (
-                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line/15 bg-surface/50 px-3 py-2.5">
-                    <p className="text-xs text-ink-muted">
-                      Check this unit before issuing the certificate.
-                    </p>
-                    <div className="flex flex-wrap gap-2">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setRevisionTarget(selected.number);
-                          setRevisionNote("");
-                        }}
-                        className="inline-flex h-8 items-center justify-center rounded-md border border-line/25 px-3 text-xs font-medium text-ink transition-colors hover:bg-surface"
-                      >
-                        Request revision
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => approveUnit(selected.number)}
-                        className="inline-flex h-8 items-center justify-center rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary-hover"
-                      >
-                        Approve unit
-                      </button>
-                    </div>
-                  </div>
-                ) : null}
-
                 {submitted ? (
                   <div className="space-y-3">
                     <DetailSection
@@ -830,6 +785,58 @@ const JobDetailPage = () => {
                       : "This unit has not been submitted for review yet."}
                   </p>
                 )}
+
+                {selected.revisionNote ? (
+                  <div className="mt-3 rounded-lg border border-fail/30 bg-fail-soft/50 px-3 py-2.5">
+                    <p className="text-xs font-semibold text-fail">
+                      Revision requested
+                      {selected.revisionRequestedAt
+                        ? ` · ${formatDateTime(selected.revisionRequestedAt)}`
+                        : ""}
+                    </p>
+                    <p className="mt-1 text-xs text-ink">
+                      {selected.revisionNote}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => markResubmitted(selected.number)}
+                      className="mt-2 text-xs font-medium text-primary transition-colors hover:underline dark:text-lime-300"
+                    >
+                      Mark resubmitted (surveyor)
+                    </button>
+                  </div>
+                ) : selected.approvedAt ? (
+                  <div className="mt-3 rounded-lg border border-pass/30 bg-pass-soft/40 px-3 py-2.5 text-xs text-ink">
+                    <span className="font-semibold text-pass">Approved</span> by
+                    Administrator · {formatDateTime(selected.approvedAt)}
+                  </div>
+                ) : job.status === "Needs Review" ? (
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line/15 bg-surface/50 px-3 py-2.5">
+                    <p className="text-xs text-ink-muted">
+                      Finished checking this unit? Decide before the certificate
+                      is issued.
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setRevisionTarget(selected.number);
+                          setRevisionNote("");
+                        }}
+                        className="inline-flex h-8 items-center justify-center rounded-md border border-line/25 px-3 text-xs font-medium text-ink transition-colors hover:bg-surface"
+                      >
+                        Request revision
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => approveUnit(selected.number)}
+                        className="inline-flex h-8 items-center justify-center rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary-hover"
+                      >
+                        Approve unit
+                      </button>
+                    </div>
+                  </div>
+                ) : null}
               </div>
             ) : null}
           </section>
