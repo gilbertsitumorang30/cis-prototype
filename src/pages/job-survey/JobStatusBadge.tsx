@@ -10,7 +10,7 @@ const statusStyles: Record<JobStatus, string> = {
 
 export const JobStatusBadge = ({ status }: { status: JobStatus }) => (
   <span
-    className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-md px-2.5 py-1 text-[0.65rem] font-semibold ${statusStyles[status]}`}
+    className={`inline-flex w-[6.75rem] shrink-0 items-center justify-center whitespace-nowrap rounded-md px-2.5 py-1 text-[0.65rem] font-semibold ${statusStyles[status]}`}
   >
     {status}
   </span>
