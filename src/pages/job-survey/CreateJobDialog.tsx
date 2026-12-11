@@ -6,6 +6,7 @@ import {
   depots,
   equipmentTypes,
   priorities,
+  surveyors,
 } from "./job-survey-data.ts";
 import {
   iconButtonClass,
@@ -22,6 +23,7 @@ interface ContainerRow {
   id: number;
   number: string;
   type: string;
+  surveyor: string;
 }
 
 export interface NewJobInput {
@@ -33,11 +35,11 @@ export interface NewJobInput {
   surveyDate: string;
   pickupDate: string;
   notes: string;
-  containers: { number: string; type: string }[];
+  containers: { number: string; type: string; surveyor: string }[];
 }
 
 const initialContainers: ContainerRow[] = [
-  { id: 1, number: "", type: "ISO Tank" },
+  { id: 1, number: "", type: "ISO Tank", surveyor: "" },
 ];
 
 const todayInput = () => new Date().toISOString().slice(0, 10);
@@ -45,9 +47,11 @@ const todayInput = () => new Date().toISOString().slice(0, 10);
 const CreateJobDialog = ({
   onClose,
   onCreate,
+  onSaveDraft,
 }: {
   onClose: () => void;
   onCreate: (input: NewJobInput) => void;
+  onSaveDraft: (input: NewJobInput) => void;
 }) => {
   const [containers, setContainers] = useState<ContainerRow[]>(initialContainers);
   const [form, setForm] = useState({
@@ -78,7 +82,12 @@ const CreateJobDialog = ({
   const addContainer = () => {
     setContainers((previous) => [
       ...previous,
-      { id: Date.now(), number: "", type: "ISO Tank" },
+      {
+        id: Date.now(),
+        number: "",
+        type: "ISO Tank",
+        surveyor: previous[previous.length - 1]?.surveyor ?? "",
+      },
     ]);
   };
 
@@ -90,7 +99,7 @@ const CreateJobDialog = ({
 
   const updateContainer = (
     id: number,
-    field: "number" | "type",
+    field: "number" | "type" | "surveyor",
     value: string,
   ) => {
     setContainers((previous) =>
@@ -98,13 +107,17 @@ const CreateJobDialog = ({
     );
   };
 
-  const handleCreate = () => {
-    const filled = containers
+  const collectUnits = () =>
+    containers
       .map((container) => ({
         number: container.number.trim(),
         type: container.type,
+        surveyor: container.surveyor,
       }))
       .filter((container) => container.number !== "");
+
+  const handleCreate = () => {
+    const filled = collectUnits();
 
     if (filled.length === 0) {
       toast.error("Add at least one container or tank number.");
@@ -116,12 +129,33 @@ const CreateJobDialog = ({
       return;
     }
 
+    if (filled.some((container) => !container.surveyor)) {
+      toast.error(
+        "Assign a surveyor to every unit, or save the job as a draft.",
+      );
+      return;
+    }
+
     onCreate({ ...form, containers: filled });
   };
 
   const handleSaveDraft = () => {
-    onClose();
-    toast("Draft saved locally — prototype only.");
+    const filled = collectUnits();
+
+    if (filled.length === 0) {
+      toast.error("Add at least one container or tank number.");
+      return;
+    }
+
+    if (!form.surveyDate) {
+      toast.error("Survey date is required.");
+      return;
+    }
+
+    onSaveDraft({
+      ...form,
+      containers: filled.map((container) => ({ ...container, surveyor: "" })),
+    });
   };
 
   return (
@@ -337,7 +371,7 @@ const CreateJobDialog = ({
                     </button>
                   </div>
 
-                  <div className="mt-2 grid gap-3 sm:grid-cols-2">
+                  <div className="mt-2 grid gap-3 sm:grid-cols-3">
                     <input
                       type="text"
                       value={container.number}
@@ -359,13 +393,34 @@ const CreateJobDialog = ({
                         <option key={type}>{type}</option>
                       ))}
                     </select>
+
+                    <select
+                      value={container.surveyor}
+                      onChange={(event) =>
+                        updateContainer(
+                          container.id,
+                          "surveyor",
+                          event.target.value,
+                        )
+                      }
+                      aria-label={`Surveyor for unit ${index + 1}`}
+                      className={inputClass}
+                    >
+                      <option value="">Select surveyor</option>
+                      {surveyors.map((surveyor) => (
+                        <option key={surveyor.id} value={surveyor.name}>
+                          {surveyor.name}
+                        </option>
+                      ))}
+                    </select>
                   </div>
                 </div>
               ))}
             </div>
 
             <p className="mt-3 text-xs text-ink-muted">
-              You can add multiple containers or tanks to a single job.
+              Pick a surveyor for every unit. If you are not sure yet, save the
+              job as a draft and assign later.
             </p>
           </section>
         </div>

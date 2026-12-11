@@ -307,7 +307,7 @@ const JobSurveyPage = () => {
     query !== "" ||
     queryInput.trim() !== "";
 
-  const handleCreateJob = (input: NewJobInput) => {
+  const createJobFromInput = (input: NewJobInput, asDraft: boolean) => {
     const city = depotCities[input.depot] ?? "Jakarta";
     const prefix = cityPrefixes[city] ?? "ID-JKT";
     const year = input.surveyDate
@@ -327,6 +327,13 @@ const JobSurveyPage = () => {
       }, 0) + 1;
 
     const reference = `${pattern}${String(nextSequence).padStart(digits, "0")}`;
+    const containers = input.containers.map((container) => ({
+      number: container.number,
+      type: container.type,
+      surveyor: asDraft ? null : container.surveyor || null,
+    }));
+    const assigned = containers.some((container) => container.surveyor);
+
     const job: Job = {
       id: Date.now(),
       reference,
@@ -344,7 +351,7 @@ const JobSurveyPage = () => {
       surveyor: null,
       status: "Unassigned",
       createdAt: new Date().toISOString(),
-      assignedAt: null,
+      assignedAt: assigned ? new Date().toISOString() : null,
       dueDate: input.pickupDate || input.surveyDate,
       submittedAt: null,
       completedAt: null,
@@ -352,7 +359,7 @@ const JobSurveyPage = () => {
       clientReference: input.clientReference.trim() || undefined,
       priority: input.priority,
       notes: input.notes.trim() || undefined,
-      containers: input.containers,
+      containers,
     };
 
     addJob(job);
@@ -360,8 +367,19 @@ const JobSurveyPage = () => {
     setQueryInput("");
     setSearchParams(new URLSearchParams(), { replace: true });
     setCreateOpen(false);
-    toast.success(`Job ${reference} created`);
+
+    toast.success(
+      asDraft
+        ? `Draft ${reference} saved — assign surveyors later`
+        : `Job ${reference} created`,
+    );
   };
+
+  const handleCreateJob = (input: NewJobInput) =>
+    createJobFromInput(input, false);
+
+  const handleSaveDraft = (input: NewJobInput) =>
+    createJobFromInput(input, true);
 
   const handleAssignSurveyor = (
     surveyorName: string,
@@ -787,6 +805,7 @@ const JobSurveyPage = () => {
         <CreateJobDialog
           onClose={() => setCreateOpen(false)}
           onCreate={handleCreateJob}
+          onSaveDraft={handleSaveDraft}
         />
       )}
 
