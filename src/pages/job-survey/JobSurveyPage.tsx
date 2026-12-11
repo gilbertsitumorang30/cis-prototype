@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
+import { createPortal } from "react-dom";
 import { toast } from "sonner";
 import type { Job, JobStatus } from "./job-survey-data.ts";
 import { surveyors } from "./job-survey-data.ts";
@@ -92,15 +93,51 @@ const StatusBadge = ({ status }: { status: JobStatus }) => (
   <JobStatusBadge status={status} />
 );
 
+type JobUnit = NonNullable<Job["containers"]>[number];
+
 const SurveyorLabel = ({
   names,
   assignedUnits,
   totalUnits,
+  units,
 }: {
   names: string[];
   assignedUnits: number;
   totalUnits: number;
+  units: JobUnit[];
 }) => {
+  const triggerRef = useRef<HTMLDivElement>(null);
+  const [tooltip, setTooltip] = useState<{ top: number; left: number } | null>(
+    null,
+  );
+
+  useEffect(() => {
+    if (!tooltip) return;
+
+    const close = () => setTooltip(null);
+
+    window.addEventListener("scroll", close, true);
+    window.addEventListener("resize", close);
+
+    return () => {
+      window.removeEventListener("scroll", close, true);
+      window.removeEventListener("resize", close);
+    };
+  }, [tooltip]);
+
+  const showTooltip = () => {
+    const node = triggerRef.current;
+    if (!node || names.length < 2) return;
+
+    const rect = node.getBoundingClientRect();
+    const width = 288;
+
+    setTooltip({
+      top: Math.min(rect.bottom + 8, window.innerHeight - 280),
+      left: Math.max(12, Math.min(rect.left, window.innerWidth - width - 12)),
+    });
+  };
+
   if (names.length === 0) {
     return (
       <div className="flex items-center gap-2">
@@ -133,7 +170,16 @@ const SurveyorLabel = ({
   }
 
   return (
-    <div className="flex min-w-0 items-center gap-2">
+    <div
+      ref={triggerRef}
+      tabIndex={0}
+      onMouseEnter={showTooltip}
+      onMouseLeave={() => setTooltip(null)}
+      onFocus={showTooltip}
+      onBlur={() => setTooltip(null)}
+      aria-label={`${names.length} surveyors across ${totalUnits} units. Hover or focus to see who works on each unit.`}
+      className="flex min-w-0 cursor-help items-center gap-2 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-focus/30"
+    >
       <span className="flex shrink-0 -space-x-1.5">
         {names.slice(0, 2).map((name) => (
           <span
@@ -152,6 +198,40 @@ const SurveyorLabel = ({
           {assignedUnits} of {totalUnits} units
         </span>
       </span>
+
+      {tooltip
+        ? createPortal(
+            <div
+              role="tooltip"
+              style={{ top: tooltip.top, left: tooltip.left }}
+              className="fixed z-[65] w-72 rounded-lg border border-line/20 bg-page p-3 shadow-xl"
+            >
+              <p className="text-[0.65rem] font-semibold uppercase tracking-[0.12em] text-ink-muted">
+                Units &amp; surveyors
+              </p>
+              <ul className="mt-2 max-h-56 space-y-1.5 overflow-y-auto pr-1">
+                {units.map((unit) => (
+                  <li
+                    key={unit.number}
+                    className="flex items-baseline justify-between gap-3 text-xs"
+                  >
+                    <span className="truncate font-medium text-ink">
+                      {unit.number}
+                    </span>
+                    <span
+                      className={`shrink-0 ${
+                        unit.surveyor ? "text-ink-muted" : "text-warn"
+                      }`}
+                    >
+                      {unit.surveyor ?? "Unassigned"}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>,
+            document.body,
+          )
+        : null}
     </div>
   );
 };
@@ -680,6 +760,7 @@ const JobSurveyPage = () => {
                           names={getAssignedSurveyors(job)}
                           assignedUnits={getAssignedUnitCount(job)}
                           totalUnits={job.units}
+                        units={job.containers ?? []}
                         />
                       </td>
 
@@ -745,6 +826,7 @@ const JobSurveyPage = () => {
                           names={getAssignedSurveyors(job)}
                           assignedUnits={getAssignedUnitCount(job)}
                           totalUnits={job.units}
+                        units={job.containers ?? []}
                         />
                   <JobAction
                     job={job}
