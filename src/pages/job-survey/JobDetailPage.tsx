@@ -260,6 +260,16 @@ const unitBadgeClass = (status: ContainerDetail["status"]) => {
   return "bg-surface text-ink-muted";
 };
 
+const AcceptanceChip = ({ accepted }: { accepted: boolean }) => (
+  <span
+    className={`rounded-md px-2 py-0.5 text-[0.62rem] font-semibold ${
+      accepted ? "bg-pass-soft text-pass" : "bg-warn-soft text-warn"
+    }`}
+  >
+    {accepted ? "Accepted" : "Waiting ACC"}
+  </span>
+);
+
 const JobDetailPage = () => {
   const { jobId } = useParams();
   const job = useMemo(() => getJobById(Number(jobId)), [jobId]);
@@ -296,6 +306,36 @@ const JobDetailPage = () => {
   const submitted =
     job.status === "Needs Review" || job.status === "Completed";
   const needsReview = job.status === "Needs Review";
+  const progressBanner =
+    job.status === "Completed"
+      ? {
+          title: "Certificate issued",
+          body: "This job is complete and ready for billing.",
+          icon: <CheckCircleIcon />,
+        }
+      : job.status === "Needs Review"
+        ? {
+            title: "Awaiting review",
+            body: "Verify the checklist, seals and photos before issuing the CLC.",
+            icon: <ClockIcon />,
+          }
+        : job.status === "In Progress"
+          ? {
+              title: "In progress",
+              body: "Surveyors have confirmed the assignment and are working on this job.",
+              icon: <ClockIcon />,
+            }
+          : job.status === "Assigned"
+            ? {
+                title: "Waiting for surveyor confirmation",
+                body: "Assigned surveyors confirm the job from the mobile app before work starts.",
+                icon: <ClockIcon />,
+              }
+            : {
+                title: "Not assigned yet",
+                body: "Assign a surveyor to every unit before this job can start.",
+                icon: <ClockIcon />,
+              };
   const surveyorNames = getAssignedSurveyors(job);
   const surveyorSummary =
     surveyorNames.length === 0
@@ -304,10 +344,22 @@ const JobDetailPage = () => {
         ? surveyorNames[0]
         : `${surveyorNames.length} surveyors`;
 
+  const acceptedUnits = containers.filter((container) => container.acceptedAt);
+  const firstAcceptedAt = acceptedUnits
+    .map((container) => container.acceptedAt)
+    .filter((value): value is string => Boolean(value))
+    .sort()[0];
+
   const events = [
     { label: "Job created", at: job.createdAt },
     job.assignedAt
       ? { label: `Assigned to ${surveyorSummary}`, at: job.assignedAt }
+      : null,
+    firstAcceptedAt
+      ? {
+          label: `Surveyor accepted ${acceptedUnits.length} of ${containers.length} units`,
+          at: firstAcceptedAt,
+        }
       : null,
     job.submittedAt
       ? { label: "Submitted for review", at: job.submittedAt }
@@ -348,16 +400,14 @@ const JobDetailPage = () => {
       <section className="flex flex-col gap-3 rounded-lg border border-ocean-200 bg-ocean-50 px-5 py-4 sm:flex-row sm:items-center sm:justify-between dark:border-ocean-800/60 dark:bg-ocean-900/25">
         <div className="flex items-start gap-3">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-ocean-100 text-ocean-700 dark:bg-ocean-800/60 dark:text-ocean-100">
-            {needsReview ? <ClockIcon /> : <CheckCircleIcon />}
+            {progressBanner.icon}
           </span>
           <div>
             <p className="text-sm font-semibold text-ink">
-              {needsReview ? "Awaiting review" : "Certificate issued"}
+              {progressBanner.title}
             </p>
             <p className="mt-0.5 text-xs text-ink-muted">
-              {needsReview
-                ? "Verify the checklist, seals and photos before issuing the CLC."
-                : "This job is complete and ready for billing."}
+              {progressBanner.body}
             </p>
           </div>
         </div>
@@ -389,7 +439,7 @@ const JobDetailPage = () => {
               icon={<BoxIcon />}
               tone="bg-ocean-100 text-ocean-700 dark:bg-ocean-800/60 dark:text-ocean-100"
               title="Containers"
-              description={`${containers.length} unit${containers.length === 1 ? "" : "s"} in this job.`}
+              description={`${containers.length} unit${containers.length === 1 ? "" : "s"} in this job · ${acceptedUnits.length} confirmed`}
               aside={
                 <span className="rounded-md bg-ocean-100 px-2 py-0.5 text-[0.62rem] font-semibold text-ocean-800 dark:bg-ocean-800/50 dark:text-ocean-100">
                   {containers.length}
@@ -434,6 +484,9 @@ const JobDetailPage = () => {
                           {container.issueCount === 1 ? "" : "s"}
                         </span>
                       ) : null}
+                      {container.surveyor ? (
+                        <AcceptanceChip accepted={Boolean(container.acceptedAt)} />
+                      ) : null}
                       <span
                         className={`rounded-md px-2 py-0.5 text-[0.62rem] font-semibold ${unitBadgeClass(container.status)}`}
                       >
@@ -459,14 +512,23 @@ const JobDetailPage = () => {
                     </h3>
                     <p className="mt-0.5 text-xs text-ink-muted">
                       {selected.type}
+                      {selected.surveyor ? ` · ${selected.surveyor}` : ""}
+                      {selected.acceptedAt
+                        ? ` · accepted ${formatDateTime(selected.acceptedAt)}`
+                        : ""}
                     </p>
                   </div>
                 </div>
-                <span
-                  className={`rounded-md px-2 py-0.5 text-[0.62rem] font-semibold ${unitBadgeClass(selected.status)}`}
-                >
-                  {selected.status}
-                </span>
+                <div className="flex shrink-0 items-center gap-2">
+                  {selected.surveyor ? (
+                    <AcceptanceChip accepted={Boolean(selected.acceptedAt)} />
+                  ) : null}
+                  <span
+                    className={`rounded-md px-2 py-0.5 text-[0.62rem] font-semibold ${unitBadgeClass(selected.status)}`}
+                  >
+                    {selected.status}
+                  </span>
+                </div>
               </div>
 
               {submitted ? (

@@ -24,6 +24,8 @@ export interface ContainerDetail {
   number: string;
   type: string;
   surveyor: string | null;
+  /** Set when the surveyor accepted the assignment in the mobile app. */
+  acceptedAt: string | null;
   status: "Completed" | "Needs Review" | "Pending";
   equipment: ContainerEquipment;
   exterior: ChecklistRow[];
@@ -154,6 +156,7 @@ export const buildJobContainers = (job: Job): ContainerDetail[] => {
       number,
       type,
       surveyor: unit?.surveyor ?? null,
+      acceptedAt: unit?.acceptedAt ?? null,
       status:
         job.status === "Completed"
           ? "Completed"

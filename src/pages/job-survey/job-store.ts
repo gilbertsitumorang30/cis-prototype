@@ -40,7 +40,7 @@ const withUnits = (job: Job): Job => {
   const numbers = buildJobUnitNumbers(job);
   const legacySurveyor = job.containers?.length ? null : job.surveyor;
 
-  const containers = numbers.map((number) => {
+  const containers = numbers.map((number, index) => {
     const existing = job.containers?.find(
       (container) => container.number === number,
     );
@@ -49,6 +49,13 @@ const withUnits = (job: Job): Job => {
       number,
       type: existing?.type ?? "ISO Tank",
       surveyor: existing?.surveyor ?? legacySurveyor ?? null,
+      // Mock jobs carry no acceptance data, so treat already-surveyed units as
+      // confirmed. Anything assigned from the UI starts as waiting.
+      acceptedAt: existing
+        ? (existing.acceptedAt ?? null)
+        : index < job.completedUnits
+          ? (job.assignedAt ?? job.createdAt)
+          : null,
     };
   });
 
@@ -101,7 +108,7 @@ export const assignUnits = (
 
     const containers = job.containers?.map((container) =>
       unitNumbers.includes(container.number)
-        ? { ...container, surveyor: surveyorName }
+        ? { ...container, surveyor: surveyorName, acceptedAt: null }
         : container,
     );
 

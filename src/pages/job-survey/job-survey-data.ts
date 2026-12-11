@@ -35,6 +35,8 @@ export interface Job {
     number: string;
     type: string;
     surveyor?: string | null;
+    /** Set when the surveyor confirms the assignment in the mobile app. */
+    acceptedAt?: string | null;
   }[];
 }
 
