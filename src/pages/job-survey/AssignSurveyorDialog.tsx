@@ -11,7 +11,7 @@ import {
   sectionLabelClass,
   textareaClass,
 } from "./form-styles.ts";
-import { CheckIcon, CloseIcon } from "./icons.tsx";
+import { CheckIcon, CloseIcon, SearchIcon } from "./icons.tsx";
 
 const AssignSurveyorDialog = ({
   job,
@@ -23,6 +23,36 @@ const AssignSurveyorDialog = ({
   const [selected, setSelected] = useState<number | null>(
     () => surveyors.find((surveyor) => surveyor.name === job.surveyor)?.id ?? null,
   );
+
+  const [query, setQuery] = useState("");
+  const hasCitySurveyors = surveyors.some(
+    (surveyor) => surveyor.location === job.city,
+  );
+  const [cityOnly, setCityOnly] = useState(hasCitySurveyors);
+
+  const term = query.trim().toLowerCase();
+  const visibleSurveyors = surveyors.filter((surveyor) => {
+    const matchesCity = !cityOnly || surveyor.location === job.city;
+    const matchesTerm =
+      term === "" ||
+      [surveyor.name, surveyor.location, surveyor.available ? "available" : "busy"]
+        .join(" ")
+        .toLowerCase()
+        .includes(term);
+
+    return matchesCity && matchesTerm;
+  });
+
+  const selectedSurveyor =
+    surveyors.find((surveyor) => surveyor.id === selected) ?? null;
+  const selectionHidden =
+    selectedSurveyor !== null &&
+    !visibleSurveyors.some((surveyor) => surveyor.id === selectedSurveyor.id);
+
+  const resetFilters = () => {
+    setQuery("");
+    setCityOnly(false);
+  };
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -117,63 +147,127 @@ const AssignSurveyorDialog = ({
           <div>
             <div className="flex items-center justify-between gap-3">
               <h3 className={sectionLabelClass}>Surveyor</h3>
-              <span className="text-xs text-ink-muted">
-                {selected ? "1 selected" : "Select a surveyor"}
+              <span className="max-w-[60%] truncate text-xs font-medium text-ink-muted">
+                {selectedSurveyor ? selectedSurveyor.name : "Select a surveyor"}
               </span>
             </div>
 
-            <div className="mt-3 space-y-2">
-              {surveyors.map((surveyor) => {
-                const isSelected = selected === surveyor.id;
+            <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+              <div className="relative flex-1">
+                <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
+                <input
+                  type="search"
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                  placeholder="Search name or location"
+                  aria-label="Search surveyor"
+                  className="h-9 w-full rounded-lg border border-line/20 bg-page pl-9 pr-3 text-[0.8125rem] font-medium text-ink outline-none transition placeholder:font-normal placeholder:text-ink-muted/60 focus:border-focus focus:ring-2 focus:ring-focus/15"
+                />
+              </div>
 
-                return (
-                  <button
-                    key={surveyor.id}
-                    type="button"
-                    onClick={() => setSelected(surveyor.id)}
-                    aria-pressed={isSelected}
-                    className={`flex w-full items-center gap-3 rounded-lg border p-3 text-left transition-colors ${
-                      isSelected
-                        ? "border-ocean-400 bg-ocean-50 dark:border-lime-400/50 dark:bg-lime-500/10"
-                        : "border-line/15 hover:bg-surface"
-                    }`}
-                  >
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-page text-xs font-semibold text-ocean-700 ring-1 ring-line/10 dark:bg-surface dark:text-lime-300">
-                      {surveyor.initials}
-                    </span>
-
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-medium text-ink">
-                        {surveyor.name}
-                      </span>
-                      <span className="block truncate text-xs text-ink-muted">
-                        {surveyor.location} · {surveyor.activeJobs} active jobs
-                      </span>
-                    </span>
-
-                    <span
-                      className={`shrink-0 rounded-md px-2 py-1 text-[0.62rem] font-semibold ${
-                        surveyor.available
-                          ? "bg-cis-pass-light text-white"
-                          : "bg-amber-700 text-white"
-                      }`}
-                    >
-                      {surveyor.available ? "Available" : "Busy"}
-                    </span>
-
-                    <span
-                      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
-                        isSelected
-                          ? "border-primary bg-primary text-primary-foreground"
-                          : "border-line/30 text-transparent"
-                      }`}
-                    >
-                      <CheckIcon className="h-3 w-3" />
-                    </span>
-                  </button>
-                );
-              })}
+              {hasCitySurveyors ? (
+                <button
+                  type="button"
+                  onClick={() => setCityOnly((value) => !value)}
+                  aria-pressed={cityOnly}
+                  className={`inline-flex h-9 shrink-0 items-center justify-center rounded-lg border px-3 text-[0.8125rem] font-medium transition-colors ${
+                    cityOnly
+                      ? "border-ocean-400 bg-ocean-50 text-ocean-800 dark:border-lime-400/50 dark:bg-lime-500/10 dark:text-lime-300"
+                      : "border-line/20 bg-page text-ink hover:bg-surface"
+                  }`}
+                >
+                  {cityOnly ? `In ${job.city}` : "All locations"}
+                </button>
+              ) : null}
             </div>
+
+            {selectionHidden && selectedSurveyor ? (
+              <div className="mt-2 flex items-center justify-between gap-3 rounded-lg border border-ocean-300 bg-ocean-50 px-3 py-2 dark:border-lime-400/40 dark:bg-lime-500/10">
+                <span className="min-w-0 truncate text-xs font-medium text-ink">
+                  {selectedSurveyor.name} selected
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setSelected(null)}
+                  className="shrink-0 text-xs font-medium text-ink-muted transition-colors hover:text-ink"
+                >
+                  Clear
+                </button>
+              </div>
+            ) : null}
+
+            <div className="mt-3 space-y-2">
+              {visibleSurveyors.length === 0 ? (
+                <div className="rounded-lg border border-dashed border-line/25 bg-page px-4 py-6 text-center">
+                  <p className="text-sm font-medium text-ink">No surveyor matches</p>
+                  <p className="mt-1 text-xs text-ink-muted">
+                    Try a different name or location.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={resetFilters}
+                    className="mt-3 text-xs font-medium text-primary transition-colors hover:underline dark:text-lime-300"
+                  >
+                    Show all locations
+                  </button>
+                </div>
+              ) : (
+                visibleSurveyors.map((surveyor) => {
+                  const isSelected = selected === surveyor.id;
+
+                  return (
+                    <button
+                      key={surveyor.id}
+                      type="button"
+                      onClick={() => setSelected(surveyor.id)}
+                      aria-pressed={isSelected}
+                      className={`flex w-full items-center gap-3 rounded-lg border p-3 text-left transition-colors ${
+                        isSelected
+                          ? "border-ocean-400 bg-ocean-50 dark:border-lime-400/50 dark:bg-lime-500/10"
+                          : "border-line/15 hover:bg-surface"
+                      }`}
+                    >
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-page text-xs font-semibold text-ocean-700 ring-1 ring-line/10 dark:bg-surface dark:text-lime-300">
+                        {surveyor.initials}
+                      </span>
+
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-medium text-ink">
+                          {surveyor.name}
+                        </span>
+                        <span className="block truncate text-xs text-ink-muted">
+                          {surveyor.location} · {surveyor.activeJobs} active jobs
+                        </span>
+                      </span>
+
+                      <span
+                        className={`shrink-0 rounded-md px-2 py-1 text-[0.62rem] font-semibold ${
+                          surveyor.available
+                            ? "bg-cis-pass-light text-white"
+                            : "bg-amber-700 text-white"
+                        }`}
+                      >
+                        {surveyor.available ? "Available" : "Busy"}
+                      </span>
+
+                      <span
+                        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
+                          isSelected
+                            ? "border-primary bg-primary text-primary-foreground"
+                            : "border-line/30 text-transparent"
+                        }`}
+                      >
+                        <CheckIcon className="h-3 w-3" />
+                      </span>
+                    </button>
+                  );
+                })
+              )}
+            </div>
+
+            <p className="mt-3 text-xs text-ink-muted">
+              Showing {visibleSurveyors.length} of {surveyors.length} surveyors
+            </p>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
