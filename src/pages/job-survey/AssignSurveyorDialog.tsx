@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { toast } from "sonner";
 import type { Job } from "./job-survey-data.ts";
 import { surveyors } from "./job-survey-data.ts";
 import {
@@ -16,9 +15,11 @@ import { CheckIcon, CloseIcon, SearchIcon } from "./icons.tsx";
 const AssignSurveyorDialog = ({
   job,
   onClose,
+  onAssign,
 }: {
   job: Job;
   onClose: () => void;
+  onAssign: (surveyorName: string) => void;
 }) => {
   const [selected, setSelected] = useState<number | null>(
     () => surveyors.find((surveyor) => surveyor.name === job.surveyor)?.id ?? null,
@@ -48,10 +49,10 @@ const AssignSurveyorDialog = ({
   }, [onClose]);
 
   const handleAssign = () => {
-    if (!selected) return;
+    const surveyor = surveyors.find((item) => item.id === selected);
+    if (!surveyor) return;
 
-    onClose();
-    toast("Prototype only — surveyor has not been assigned.");
+    onAssign(surveyor.name);
   };
 
   return (

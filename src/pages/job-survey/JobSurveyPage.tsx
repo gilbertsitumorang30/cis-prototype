@@ -8,7 +8,7 @@ import CreateJobDialog from "./CreateJobDialog.tsx";
 import type { NewJobInput } from "./CreateJobDialog.tsx";
 import AssignSurveyorDialog from "./AssignSurveyorDialog.tsx";
 import { JobStatusBadge } from "./JobStatusBadge.tsx";
-import { addJob, getJobs } from "./job-store.ts";
+import { addJob, getJobs, updateJob } from "./job-store.ts";
 import { getJobSearchValues } from "./job-search.ts";
 import JobCommandPalette from "./JobCommandPalette.tsx";
 
@@ -317,6 +317,23 @@ const JobSurveyPage = () => {
     setSearchParams(new URLSearchParams(), { replace: true });
     setCreateOpen(false);
     toast.success(`Job ${reference} created`);
+  };
+
+  const handleAssignSurveyor = (surveyorName: string) => {
+    if (!assignJob) return;
+
+    const nextStatus =
+      assignJob.status === "Unassigned" ? "Assigned" : assignJob.status;
+
+    updateJob(assignJob.id, {
+      surveyor: surveyorName,
+      status: nextStatus,
+      assignedAt: assignJob.assignedAt ?? new Date().toISOString(),
+    });
+
+    setJobList(getJobs());
+    setAssignJob(null);
+    toast.success(`${surveyorName} assigned to ${assignJob.reference}`);
   };
 
   const matchesFilters = (job: Job) => {
@@ -723,6 +740,7 @@ const JobSurveyPage = () => {
         <AssignSurveyorDialog
           job={assignJob}
           onClose={() => setAssignJob(null)}
+          onAssign={handleAssignSurveyor}
         />
       )}
 
