@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import type { GalleryPhoto } from "./gallery-data.ts";
 import {
   downloadSurveyPhotos,
@@ -9,6 +9,7 @@ import {
   ChevronRightIcon,
   CloseIcon,
   DownloadIcon,
+  ExpandIcon,
 } from "./icons.tsx";
 
 const PhotoLightbox = ({
@@ -25,10 +26,17 @@ const PhotoLightbox = ({
   const photo = photos[activeIndex];
   const canGoPrevious = activeIndex > 0;
   const canGoNext = activeIndex < photos.length - 1;
+  const [fullScreen, setFullScreen] = useState(false);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape") {
+        if (fullScreen) {
+          setFullScreen(false);
+        } else {
+          onClose();
+        }
+      }
 
       if (event.key === "ArrowLeft" && activeIndex > 0) {
         onNavigate(activeIndex - 1);
@@ -42,7 +50,7 @@ const PhotoLightbox = ({
     window.addEventListener("keydown", handleKeyDown);
 
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [activeIndex, photos.length, onClose, onNavigate]);
+  }, [activeIndex, photos.length, onClose, onNavigate, fullScreen]);
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
@@ -91,7 +99,7 @@ const PhotoLightbox = ({
           <CloseIcon className="h-5 w-5" />
         </button>
 
-        <div className="relative flex min-h-[38vh] shrink-0 items-center justify-center overflow-hidden bg-cis-charcoal p-4 sm:p-8 lg:min-h-[70vh] lg:flex-1 lg:shrink">
+        <div className="relative flex h-[40vh] shrink-0 items-center justify-center overflow-hidden bg-cis-charcoal lg:h-auto lg:min-h-[70vh] lg:flex-1 lg:shrink lg:p-8">
           <span
             aria-label={`Photo ${activeIndex + 1} of ${photos.length} in this survey`}
             className="absolute left-4 top-4 rounded-full bg-cis-charcoal/70 px-2.5 py-1 text-xs font-medium text-white backdrop-blur"
@@ -102,8 +110,25 @@ const PhotoLightbox = ({
           <img
             src={photo.src}
             alt={photo.caption}
-            className="max-h-[50vh] w-auto max-w-full object-contain lg:max-h-[72vh]"
+            role="button"
+            tabIndex={0}
+            aria-label="View photo full screen"
+            onClick={() => setFullScreen(true)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                setFullScreen(true);
+              }
+            }}
+            className="h-full w-full cursor-zoom-in object-cover focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 lg:h-auto lg:w-auto lg:max-h-[72vh] lg:max-w-full lg:object-contain"
           />
+
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute bottom-3 right-3 flex h-8 w-8 items-center justify-center rounded-lg bg-cis-charcoal/60 text-white backdrop-blur lg:hidden"
+          >
+            <ExpandIcon className="h-4 w-4" />
+          </span>
 
           {photos.length > 1 && (
             <>
@@ -203,6 +228,74 @@ const PhotoLightbox = ({
           </p>
         </aside>
       </div>
+
+      {fullScreen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Full screen photo: ${photo.container}`}
+          onClick={(event) => {
+            event.stopPropagation();
+            setFullScreen(false);
+          }}
+          className="fixed inset-0 z-[80] flex items-center justify-center bg-cis-charcoal p-4"
+        >
+          <button
+            type="button"
+            onClick={(event) => {
+              event.stopPropagation();
+              setFullScreen(false);
+            }}
+            aria-label="Close full screen photo"
+            className="absolute right-4 top-4 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+          >
+            <CloseIcon className="h-5 w-5" />
+          </button>
+
+          <span className="absolute left-4 top-4 rounded-full bg-white/10 px-2.5 py-1 text-xs font-medium text-white">
+            {activeIndex + 1} / {photos.length}
+          </span>
+
+          {canGoPrevious && (
+            <button
+              type="button"
+              onClick={(event) => {
+                event.stopPropagation();
+                onNavigate(activeIndex - 1);
+              }}
+              aria-label="Previous photo"
+              className="absolute left-3 top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+            >
+              <ChevronLeftIcon />
+            </button>
+          )}
+
+          <img
+            src={photo.src}
+            alt={photo.caption}
+            onClick={(event) => event.stopPropagation()}
+            className="max-h-full max-w-full object-contain"
+          />
+
+          {canGoNext && (
+            <button
+              type="button"
+              onClick={(event) => {
+                event.stopPropagation();
+                onNavigate(activeIndex + 1);
+              }}
+              aria-label="Next photo"
+              className="absolute right-3 top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+            >
+              <ChevronRightIcon />
+            </button>
+          )}
+
+          <p className="absolute inset-x-0 bottom-4 text-center text-xs text-white/70">
+            {photo.caption} · {photo.container}
+          </p>
+        </div>
+      )}
     </div>
   );
 };
