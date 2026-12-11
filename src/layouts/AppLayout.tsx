@@ -425,7 +425,7 @@ const navSections: { label: string; items: NavEntry[] }[] = [
   {
     label: "Master Data",
     items: [
-      { label: "Client & Principal", icon: <BuildingIcon />, to: "/clients" },
+      { label: "Client & Principal", icon: <BuildingIcon /> },
       { label: "Depots & Locations", icon: <WarehouseIcon /> },
       { label: "Equipment & Tanks", icon: <TankIcon /> },
       { label: "Surveyor / Inspector", icon: <UserCheckIcon /> },
@@ -658,10 +658,6 @@ const pageMeta: Record<string, { title: string; subtitle: string }> = {
   "/photo-gallery": {
     title: "Photo Gallery",
     subtitle: "Documents",
-  },
-  "/clients": {
-    title: "Client & Principal",
-    subtitle: "Master Data",
   },
 };
 
