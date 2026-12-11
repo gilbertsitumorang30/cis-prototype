@@ -197,7 +197,11 @@ const JobSurveyPage = () => {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [jobList, setJobList] = useState<Job[]>(getJobs);
 
-  const rawStatus = searchParams.get("status");
+  // "Unassigned" was renamed to "Draft"; keep old links working.
+  const rawStatus =
+    searchParams.get("status") === "Unassigned"
+      ? "Draft"
+      : searchParams.get("status");
   const activeTab: Tab = tabs.includes(rawStatus as Tab)
     ? (rawStatus as Tab)
     : "All";
