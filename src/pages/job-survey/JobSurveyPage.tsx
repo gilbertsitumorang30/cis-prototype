@@ -508,7 +508,7 @@ const JobSurveyPage = () => {
       </div>
       </div>
 
-      <div className="lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1">
+      <div className="lg:min-h-0 lg:flex-1 lg:pr-1">
       {filteredJobs.length === 0 ? (
         <div className="rounded-lg border border-dashed border-line/25 bg-page px-6 py-14 text-center">
           <p className="text-sm font-semibold text-ink">
@@ -531,7 +531,7 @@ const JobSurveyPage = () => {
         </div>
       ) : (
         <>
-          <div className="hidden overflow-clip rounded-lg border border-line/15 bg-page xl:block">
+          <div className="hidden rounded-lg border border-line/15 bg-page [scrollbar-width:thin] xl:block xl:max-h-full xl:overflow-y-auto">
             <table className="w-full min-w-[860px] text-left text-sm">
               <thead>
                 <tr className="text-[0.65rem] uppercase tracking-[0.12em] text-ink-muted">
