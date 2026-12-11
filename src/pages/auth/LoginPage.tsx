@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import cisLogo from "../../assets/cis-logo.png";
 import cisLogoWhite from "../../assets/cis-logo-white.png";
@@ -295,6 +295,13 @@ const LoginPage = () => {
               {" / "}
               <span className="font-mono text-ink-muted/80">admin123</span>
             </p>
+
+            <Link
+              to="/docs"
+              className="mt-4 inline-flex text-xs font-medium text-primary transition-colors hover:underline"
+            >
+              View prototype documentation →
+            </Link>
           </div>
         </div>
 
