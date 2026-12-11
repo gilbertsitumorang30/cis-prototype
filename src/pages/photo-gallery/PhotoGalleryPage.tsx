@@ -281,13 +281,7 @@ const PhotoGalleryPage = () => {
   return (
     <div className="space-y-6">
       <div>
-        <p className="text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-ink-muted">
-          Documents
-        </p>
-        <h2 className="mt-2 text-2xl font-semibold tracking-tight text-ink">
-          Photo gallery
-        </h2>
-        <p className="mt-1.5 text-sm text-ink-muted">
+        <p className="text-sm text-ink-muted">
           Browse survey evidence by job and container.
         </p>
       </div>

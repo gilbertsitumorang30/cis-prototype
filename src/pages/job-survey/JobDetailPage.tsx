@@ -324,10 +324,7 @@ const JobDetailPage = () => {
 
         <div className="mt-3 flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
-            <p className="text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-ink-muted">
-              Operations · Job detail
-            </p>
-            <div className="mt-1.5 flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               <h2 className="text-2xl font-semibold tracking-tight text-ink">
                 {job.reference}
               </h2>

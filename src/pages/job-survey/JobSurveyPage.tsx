@@ -363,15 +363,9 @@ const JobSurveyPage = () => {
   return (
     <div className="space-y-6 lg:flex lg:h-[calc(100vh-8rem)] lg:flex-col lg:gap-4 lg:space-y-0">
       <div className="space-y-4 border-b border-line/10 pb-4 lg:shrink-0">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-ink-muted">
-            Operations
-          </p>
-          <h2 className="mt-2 text-2xl font-semibold tracking-tight text-ink">
-            Survey jobs
-          </h2>
-          <p className="mt-1.5 text-sm text-ink-muted">
+          <p className="text-sm text-ink-muted">
             Create jobs, assign surveyors, and track inspection progress.
           </p>
         </div>
