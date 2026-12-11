@@ -18,7 +18,7 @@ const chipClass =
   "rounded-md bg-surface px-2 py-1 text-[0.65rem] font-medium text-ink-muted dark:bg-page";
 
 const statusStyles: Record<JobStatus, string> = {
-  Unassigned: "bg-cis-gray text-white",
+  Draft: "bg-cis-gray text-white",
   Assigned: "bg-cis-ocean text-white",
   "In Progress": "bg-lime-800 text-white",
   "Needs Review": "bg-amber-700 text-white",

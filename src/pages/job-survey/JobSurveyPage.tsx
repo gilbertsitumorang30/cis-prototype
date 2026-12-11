@@ -59,7 +59,7 @@ const tableHeadCell =
 
 const tabs = [
   "All",
-  "Unassigned",
+  "Draft",
   "Assigned",
   "In Progress",
   "Needs Review",
@@ -69,7 +69,7 @@ const tabs = [
 type Tab = (typeof tabs)[number];
 
 const canAssign = (status: JobStatus) =>
-  status === "Unassigned" || status === "Assigned" || status === "In Progress";
+  status === "Draft" || status === "Assigned" || status === "In Progress";
 
 const initials = (name: string) =>
   name
@@ -349,7 +349,7 @@ const JobSurveyPage = () => {
       completedUnits: 0,
       surveyDate: formatSurveyDate(input.surveyDate),
       surveyor: null,
-      status: "Unassigned",
+      status: "Draft",
       createdAt: new Date().toISOString(),
       assignedAt: assigned ? new Date().toISOString() : null,
       dueDate: input.pickupDate || input.surveyDate,

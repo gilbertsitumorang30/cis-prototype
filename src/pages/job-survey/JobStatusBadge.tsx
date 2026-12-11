@@ -1,7 +1,7 @@
 import type { JobStatus } from "./job-survey-data.ts";
 
 const statusStyles: Record<JobStatus, string> = {
-  Unassigned: "bg-cis-gray text-white",
+  Draft: "bg-cis-gray text-white",
   Assigned: "bg-cis-ocean text-white",
   "In Progress": "bg-lime-800 text-white",
   "Needs Review": "bg-amber-700 text-white",

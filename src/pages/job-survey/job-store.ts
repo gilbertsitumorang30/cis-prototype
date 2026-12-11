@@ -22,14 +22,14 @@ const hasSurveyor = (job: StatusSource) =>
 /**
  * Status follows the work, it is never set by hand:
  * approved → Completed, every unit submitted → Needs Review, some progress →
- * In Progress, anyone assigned → Assigned, otherwise Unassigned.
+ * In Progress, anyone assigned → Assigned, otherwise Draft.
  */
 export const deriveJobStatus = (job: StatusSource): JobStatus => {
   if (job.completedAt) return "Completed";
   if (job.units > 0 && job.completedUnits >= job.units) return "Needs Review";
   if (job.completedUnits > 0) return "In Progress";
   if (hasSurveyor(job)) return "Assigned";
-  return "Unassigned";
+  return "Draft";
 };
 
 /**

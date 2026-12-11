@@ -124,7 +124,7 @@ const buildAttention = (today: Date): AttentionJob[] => {
           severity: "overdue",
           reason: `Overdue by ${daysLabel(overdueDays)}`,
           actionLabel:
-            job.status === "Unassigned"
+            job.status === "Draft"
               ? "Assign"
               : job.status === "Needs Review"
                 ? "Review"
@@ -134,14 +134,14 @@ const buildAttention = (today: Date): AttentionJob[] => {
       continue;
     }
 
-    if (job.status === "Unassigned") {
+    if (job.status === "Draft") {
       const waiting = daysSince(job.createdAt, today);
       ranked.push({
         score: 100 + waiting,
         item: {
           job,
           severity: "unassigned",
-          reason: `Unassigned for ${daysLabel(waiting)}`,
+          reason: `Draft for ${daysLabel(waiting)}`,
           actionLabel: "Assign",
         },
       });
@@ -234,7 +234,7 @@ const buildActivity = (): ActivityItem[] => {
 export const getDashboardSummary = (): DashboardSummary => {
   const today = startOfDay(new Date());
 
-  const unassigned = jobs.filter((job) => job.status === "Unassigned");
+  const unassigned = jobs.filter((job) => job.status === "Draft");
   const inProgress = jobs.filter((job) => job.status === "In Progress");
   const awaitingReview = jobs.filter((job) => job.status === "Needs Review");
   const completed = jobs.filter((job) => job.status === "Completed");

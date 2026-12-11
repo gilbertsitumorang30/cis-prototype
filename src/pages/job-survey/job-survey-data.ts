@@ -1,7 +1,7 @@
 export type SurveyType = "CLC" | "ONH" | "CSC" | "Testing";
 
 export type JobStatus =
-  | "Unassigned"
+  | "Draft"
   | "Assigned"
   | "In Progress"
   | "Needs Review"
@@ -153,7 +153,7 @@ export const jobs: Job[] = [
     completedUnits: 0,
     surveyDate: "06 Dec 2026",
     surveyor: null,
-    status: "Unassigned",
+    status: "Draft",
     createdAt: "2026-12-03T14:25:00",
     assignedAt: null,
     dueDate: "2026-12-08",
@@ -210,7 +210,7 @@ export const jobs: Job[] = [
     completedUnits: 0,
     surveyDate: "05 Dec 2026",
     surveyor: null,
-    status: "Unassigned",
+    status: "Draft",
     createdAt: "2026-12-01T09:05:00",
     assignedAt: null,
     dueDate: "2026-12-04",

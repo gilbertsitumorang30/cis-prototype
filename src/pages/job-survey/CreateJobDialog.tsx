@@ -116,6 +116,14 @@ const CreateJobDialog = ({
       }))
       .filter((container) => container.number !== "");
 
+  const unitsComplete =
+    containers.length > 0 &&
+    containers.every(
+      (container) =>
+        container.number.trim() !== "" && container.surveyor !== "",
+    ) &&
+    form.surveyDate !== "";
+
   const handleCreate = () => {
     const filled = collectUnits();
 
@@ -419,8 +427,8 @@ const CreateJobDialog = ({
             </div>
 
             <p className="mt-3 text-xs text-ink-muted">
-              Pick a surveyor for every unit. If you are not sure yet, save the
-              job as a draft and assign later.
+              Pick a surveyor for every unit to create the job. Incomplete jobs
+              can only be saved as a draft.
             </p>
           </section>
         </div>
@@ -443,6 +451,7 @@ const CreateJobDialog = ({
           <button
             type="button"
             onClick={handleCreate}
+            disabled={!unitsComplete}
             className={`${primaryButtonClass} w-full sm:w-auto`}
           >
             Create job
