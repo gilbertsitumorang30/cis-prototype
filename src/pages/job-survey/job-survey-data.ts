@@ -1,4 +1,5 @@
-export type SurveyType = "CLC" | "ONH" | "CSC" | "Testing";
+export type ServiceType = "CLC" | "ONH" | "CSC" | "ONH + CSC";
+export type SurveyType = ServiceType | "Testing";
 
 export type JobStatus =
   | "Draft"
@@ -10,6 +11,9 @@ export type JobStatus =
 export interface Job {
   id: number;
   reference: string;
+  company?: string;
+  orderNo?: string;
+  orderDate?: string;
   client: string;
   surveyType: SurveyType;
   depot: string;
@@ -28,8 +32,6 @@ export interface Job {
   completedAt: string | null;
   invoiced: boolean;
   /** Extra fields captured by the create form (prototype only). */
-  clientReference?: string;
-  priority?: string;
   notes?: string;
   containers?: {
     number: string;
@@ -564,6 +566,36 @@ export const surveyors: Surveyor[] = [
 
 export const companies = ["TCSE", "TCSE SG", "TSI"];
 
+/**
+ * Services a company is allowed to offer.
+ * ONH/CSC are TCSE-only; TCSE SG and TSI only issue CLC.
+ */
+export const companyServices: Record<string, ServiceType[]> = {
+  TCSE: ["CLC", "ONH", "ONH + CSC"],
+  "TCSE SG": ["CLC"],
+  TSI: ["CLC"],
+};
+
+/**
+ * Equipment types shown once a service is selected.
+ * CLC uses ISO tank types; ONH/CSC use GP container codes.
+ */
+export const serviceEquipmentTypes: Record<ServiceType, string[]> = {
+  CLC: [
+    "UN Portable Tank",
+    "IMO Portable Tank",
+    "Swap Body Tank",
+    "IBC Tank",
+    "Road-Tanker",
+    "Offshore Portable Tank",
+    "Offshore Vertical Portable Tank",
+    "SBC Tank",
+  ],
+  ONH: ["22G1", "42G1", "45G1", "22RF", "42RF", "45RF", "22OT"],
+  CSC: ["22G1", "42G1", "45G1", "22RF", "42RF", "45RF", "22OT"],
+  "ONH + CSC": ["22G1", "42G1", "45G1", "22RF", "42RF", "45RF", "22OT"],
+};
+
 export const clients = [
   "Blue Water Logistics",
   "Goodrich",
@@ -588,16 +620,8 @@ export const surveyTypeOptions: SurveyType[] = [
   "CLC",
   "ONH",
   "CSC",
+  "ONH + CSC",
   "Testing",
 ];
 
-export const equipmentTypes = [
-  "ISO Tank",
-  "GP Container",
-  "UN Portable Tank",
-  "IMO Portable Tank",
-  "Swap Body Tank",
-  "IBC Tank",
-];
 
-export const priorities = ["Normal", "High", "Urgent"];

@@ -125,6 +125,18 @@ const AssignSurveyorDialog = ({
                 <dt className="text-ink-muted">City</dt>
                 <dd className="mt-0.5 font-medium text-ink">{job.city}</dd>
               </div>
+              <div>
+                <dt className="text-ink-muted">Service</dt>
+                <dd className="mt-0.5 font-medium text-ink">
+                  {job.surveyType}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-ink-muted">Order no</dt>
+                <dd className="mt-0.5 font-medium text-ink">
+                  {job.orderNo ?? "—"}
+                </dd>
+              </div>
             </dl>
           </div>
 

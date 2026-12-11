@@ -591,8 +591,15 @@ const JobDetailPage = () => {
         </Link>
       </section>
 
-      <dl className={`${cardClass} grid gap-5 p-5 sm:grid-cols-3 xl:grid-cols-6`}>
+      <dl className={`${cardClass} grid gap-5 p-5 sm:grid-cols-3 xl:grid-cols-5`}>
         <Field label="Client" value={job.client} />
+        <Field label="Company" value={job.company ?? "—"} />
+        <Field label="Service" value={job.surveyType} />
+        <Field label="Order no" value={job.orderNo ?? "—"} />
+        <Field
+          label="Order date"
+          value={formatDate(job.orderDate ?? job.createdAt)}
+        />
         <Field label="Depot" value={`${job.depot}, ${job.city}`} />
         <Field label="Survey date" value={job.surveyDate} />
         <Field label="Pickup / due" value={formatDate(job.dueDate)} />

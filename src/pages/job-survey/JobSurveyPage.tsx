@@ -399,13 +399,25 @@ const JobSurveyPage = () => {
 
   const createJobFromInput = (input: NewJobInput, asDraft: boolean) => {
     const city = depotCities[input.depot] ?? "Jakarta";
-    const prefix = cityPrefixes[city] ?? "ID-JKT";
+    const basePrefix = cityPrefixes[city] ?? "ID-JKT";
     const year = input.surveyDate
       ? new Date(`${input.surveyDate}T00:00:00`).getFullYear()
       : new Date().getFullYear();
     const isTsi = input.company === "TSI";
-    const pattern = `${prefix}/${isTsi ? `TSI${year}` : `T${year}`}`;
-    const digits = isTsi ? 3 : 4;
+    const isTcseSg = input.company === "TCSE SG";
+
+    let pattern = "";
+    let digits = 4;
+
+    if (input.service === "ONH" || input.service === "ONH + CSC") {
+      pattern = `${basePrefix}/T/C-ONH${year}`;
+    } else if (input.service === "CSC") {
+      pattern = `${basePrefix.replace(/-/g, "")}/CSC${year}`;
+    } else {
+      const clcPrefix = isTcseSg ? `SG-${basePrefix}` : basePrefix;
+      pattern = `${clcPrefix}/${isTsi ? `TSI${year}` : `T${year}`}`;
+      digits = isTsi ? 3 : 4;
+    }
 
     const nextSequence =
       jobList.reduce((highest, job) => {
@@ -417,6 +429,23 @@ const JobSurveyPage = () => {
       }, 0) + 1;
 
     const reference = `${pattern}${String(nextSequence).padStart(digits, "0")}`;
+
+    const orderYear = input.orderDate
+      ? new Date(`${input.orderDate}T00:00:00`).getFullYear()
+      : year;
+    const orderPrefix = `ORD-${orderYear}-`;
+    const nextOrderSequence =
+      jobList.reduce((highest, job) => {
+        if (!job.orderNo?.startsWith(orderPrefix)) return highest;
+        const sequence = Number(job.orderNo.slice(orderPrefix.length));
+        return Number.isFinite(sequence)
+          ? Math.max(highest, sequence)
+          : highest;
+      }, 0) + 1;
+    const orderNo =
+      input.orderNo.trim() ||
+      `${orderPrefix}${String(nextOrderSequence).padStart(4, "0")}`;
+
     const containers = input.containers.map((container) => ({
       number: container.number,
       type: container.type,
@@ -427,12 +456,11 @@ const JobSurveyPage = () => {
     const job: Job = {
       id: Date.now(),
       reference,
+      company: input.company,
+      orderNo,
+      orderDate: input.orderDate,
       client: input.client,
-      surveyType: input.containers.some(
-        (container) => container.type === "GP Container",
-      )
-        ? "ONH"
-        : "CLC",
+      surveyType: input.service,
       depot: input.depot,
       city,
       units: input.containers.length,
@@ -446,8 +474,6 @@ const JobSurveyPage = () => {
       submittedAt: null,
       completedAt: null,
       invoiced: false,
-      clientReference: input.clientReference.trim() || undefined,
-      priority: input.priority,
       notes: input.notes.trim() || undefined,
       containers,
     };
@@ -461,7 +487,9 @@ const JobSurveyPage = () => {
     toast.success(
       asDraft
         ? `Draft ${reference} saved — assign surveyors later`
-        : `Job ${reference} created`,
+        : assigned
+          ? `Job ${reference} created`
+          : `Job ${reference} created — assign surveyors later`,
     );
   };
 

@@ -12,11 +12,13 @@ for (const photo of galleryPhotos) {
 
 export const getJobSearchValues = (job: Job): string[] => [
   job.reference,
+  job.orderNo ?? "",
+  job.company ?? "",
+  job.surveyType,
   job.client,
   job.depot,
   job.city,
   ...getAssignedSurveyors(job),
-  job.clientReference ?? "",
   ...(job.containers?.map((container) => container.number) ?? []),
   ...(containersByJob.get(job.reference) ?? []),
 ];

@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import type { ServiceType } from "./job-survey-data.ts";
 import {
   clients,
   companies,
+  companyServices,
   depots,
-  equipmentTypes,
-  priorities,
+  serviceEquipmentTypes,
   surveyors,
 } from "./job-survey-data.ts";
 import {
@@ -28,18 +29,27 @@ interface ContainerRow {
 
 export interface NewJobInput {
   company: string;
+  service: ServiceType;
   client: string;
-  clientReference: string;
+  orderNo: string;
+  orderDate: string;
   depot: string;
-  priority: string;
   surveyDate: string;
   pickupDate: string;
   notes: string;
   containers: { number: string; type: string; surveyor: string }[];
 }
 
+const equipmentTypesFor = (service: ServiceType) =>
+  serviceEquipmentTypes[service] ?? serviceEquipmentTypes.CLC;
+
 const initialContainers: ContainerRow[] = [
-  { id: 1, number: "", type: "ISO Tank", surveyor: "" },
+  {
+    id: 1,
+    number: "",
+    type: serviceEquipmentTypes.CLC[0],
+    surveyor: "",
+  },
 ];
 
 const todayInput = () => new Date().toISOString().slice(0, 10);
@@ -56,10 +66,11 @@ const CreateJobDialog = ({
   const [containers, setContainers] = useState<ContainerRow[]>(initialContainers);
   const [form, setForm] = useState({
     company: "TCSE",
+    service: "CLC" as ServiceType,
     client: clients[0],
-    clientReference: "",
+    orderNo: "",
+    orderDate: todayInput(),
     depot: depots[0],
-    priority: "Normal",
     surveyDate: todayInput(),
     pickupDate: "",
     notes: "",
@@ -67,6 +78,34 @@ const CreateJobDialog = ({
 
   const updateField = (field: keyof typeof form, value: string) => {
     setForm((previous) => ({ ...previous, [field]: value }));
+  };
+
+  const handleCompanyChange = (company: string) => {
+    const allowed = companyServices[company] ?? ["CLC"];
+    const service = allowed.includes(form.service) ? form.service : allowed[0];
+    const types = equipmentTypesFor(service);
+
+    setForm((previous) => ({ ...previous, company, service }));
+    setContainers((previous) =>
+      previous.map((container) =>
+        types.includes(container.type)
+          ? container
+          : { ...container, type: types[0] ?? "" },
+      ),
+    );
+  };
+
+  const handleServiceChange = (service: ServiceType) => {
+    const types = equipmentTypesFor(service);
+
+    setForm((previous) => ({ ...previous, service }));
+    setContainers((previous) =>
+      previous.map((container) =>
+        types.includes(container.type)
+          ? container
+          : { ...container, type: types[0] ?? "" },
+      ),
+    );
   };
 
   useEffect(() => {
@@ -85,7 +124,7 @@ const CreateJobDialog = ({
       {
         id: Date.now(),
         number: "",
-        type: "ISO Tank",
+        type: equipmentTypesFor(form.service)[0] ?? "",
         surveyor: previous[previous.length - 1]?.surveyor ?? "",
       },
     ]);
@@ -116,13 +155,8 @@ const CreateJobDialog = ({
       }))
       .filter((container) => container.number !== "");
 
-  const unitsComplete =
-    containers.length > 0 &&
-    containers.every(
-      (container) =>
-        container.number.trim() !== "" && container.surveyor !== "",
-    ) &&
-    form.surveyDate !== "";
+  const hasUnit = containers.some((container) => container.number.trim() !== "");
+  const canCreate = hasUnit && form.surveyDate !== "" && form.orderDate !== "";
 
   const handleCreate = () => {
     const filled = collectUnits();
@@ -132,15 +166,13 @@ const CreateJobDialog = ({
       return;
     }
 
-    if (!form.surveyDate) {
-      toast.error("Survey date is required.");
+    if (!form.orderDate) {
+      toast.error("Order date is required.");
       return;
     }
 
-    if (filled.some((container) => !container.surveyor)) {
-      toast.error(
-        "Assign a surveyor to every unit, or save the job as a draft.",
-      );
+    if (!form.surveyDate) {
+      toast.error("Survey date is required.");
       return;
     }
 
@@ -192,7 +224,8 @@ const CreateJobDialog = ({
               Create job
             </h2>
             <p className="mt-1 text-sm text-ink-muted">
-              Set up the job details and the containers to inspect.
+              Map a client request into a job, choose the service, and add the
+              tanks or containers to inspect.
             </p>
           </div>
 
@@ -219,10 +252,30 @@ const CreateJobDialog = ({
                   id="company"
                   className={inputClass}
                   value={form.company}
-                  onChange={(event) => updateField("company", event.target.value)}
+                  onChange={(event) =>
+                    handleCompanyChange(event.target.value)
+                  }
                 >
                   {companies.map((company) => (
                     <option key={company}>{company}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label htmlFor="service" className={labelClass}>
+                  Service
+                </label>
+                <select
+                  id="service"
+                  className={inputClass}
+                  value={form.service}
+                  onChange={(event) =>
+                    handleServiceChange(event.target.value as ServiceType)
+                  }
+                >
+                  {(companyServices[form.company] ?? ["CLC"]).map((service) => (
+                    <option key={service}>{service}</option>
                   ))}
                 </select>
               </div>
@@ -244,17 +297,32 @@ const CreateJobDialog = ({
               </div>
 
               <div>
-                <label htmlFor="reference" className={labelClass}>
-                  Client reference
+                <label htmlFor="order-no" className={labelClass}>
+                  Order no
                 </label>
                 <input
-                  id="reference"
+                  id="order-no"
                   type="text"
-                  placeholder="e.g. HW260900164"
+                  placeholder="Auto-generated if empty"
                   className={inputClass}
-                  value={form.clientReference}
+                  value={form.orderNo}
                   onChange={(event) =>
-                    updateField("clientReference", event.target.value)
+                    updateField("orderNo", event.target.value)
+                  }
+                />
+              </div>
+
+              <div>
+                <label htmlFor="order-date" className={labelClass}>
+                  Order date
+                </label>
+                <input
+                  id="order-date"
+                  type="date"
+                  className={inputClass}
+                  value={form.orderDate}
+                  onChange={(event) =>
+                    updateField("orderDate", event.target.value)
                   }
                 />
               </div>
@@ -271,22 +339,6 @@ const CreateJobDialog = ({
                 >
                   {depots.map((depot) => (
                     <option key={depot}>{depot}</option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label htmlFor="priority" className={labelClass}>
-                  Priority
-                </label>
-                <select
-                  id="priority"
-                  className={inputClass}
-                  value={form.priority}
-                  onChange={(event) => updateField("priority", event.target.value)}
-                >
-                  {priorities.map((priority) => (
-                    <option key={priority}>{priority}</option>
                   ))}
                 </select>
               </div>
@@ -340,7 +392,9 @@ const CreateJobDialog = ({
           <section>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2">
-                <h3 className={sectionLabelClass}>Containers / tanks</h3>
+                <h3 className={sectionLabelClass}>
+                  {form.service === "CLC" ? "Tanks" : "Containers"}
+                </h3>
                 <span className="rounded-full bg-surface px-2 py-0.5 text-[0.65rem] font-semibold text-ink-muted ring-1 ring-line/10">
                   {containers.length}{" "}
                   {containers.length === 1 ? "unit" : "units"}
@@ -353,7 +407,7 @@ const CreateJobDialog = ({
                 className="inline-flex h-9 items-center gap-2 rounded-lg border border-dashed border-line/30 px-3 text-xs font-medium text-ink-muted transition-colors hover:border-focus/40 hover:text-ink"
               >
                 <PlusIcon className="h-3.5 w-3.5" />
-                Add container
+                Add {form.service === "CLC" ? "tank" : "container"}
               </button>
             </div>
 
@@ -397,7 +451,7 @@ const CreateJobDialog = ({
                       }
                       className={inputClass}
                     >
-                      {equipmentTypes.map((type) => (
+                      {equipmentTypesFor(form.service).map((type) => (
                         <option key={type}>{type}</option>
                       ))}
                     </select>
@@ -427,8 +481,9 @@ const CreateJobDialog = ({
             </div>
 
             <p className="mt-3 text-xs text-ink-muted">
-              Pick a surveyor for every unit to create the job. Incomplete jobs
-              can only be saved as a draft.
+              You can create the job now and assign surveyors later. Use
+              “Save as draft” if you want to finish the details in another
+              sitting.
             </p>
           </section>
         </div>
@@ -451,7 +506,7 @@ const CreateJobDialog = ({
           <button
             type="button"
             onClick={handleCreate}
-            disabled={!unitsComplete}
+            disabled={!canCreate}
             className={`${primaryButtonClass} w-full sm:w-auto`}
           >
             Create job

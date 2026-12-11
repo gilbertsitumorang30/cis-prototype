@@ -83,10 +83,25 @@ const withUnits = (job: Job): Job => {
   };
 };
 
+const resolveCompany = (job: Job) => {
+  if (job.company) return job.company;
+  if (job.reference.includes("/TSI")) return "TSI";
+  if (job.reference.startsWith("SG-")) return "TCSE SG";
+  return "TCSE";
+};
+
 const normalize = (job: Job): Job => {
   const withDerived = withUnits(job);
 
-  return { ...withDerived, status: deriveJobStatus(withDerived) };
+  return {
+    ...withDerived,
+    company: resolveCompany(withDerived),
+    orderNo:
+      withDerived.orderNo?.trim() ||
+      `ORD-${String(withDerived.id).padStart(5, "0")}`,
+    orderDate: withDerived.orderDate || withDerived.createdAt.slice(0, 10),
+    status: deriveJobStatus(withDerived),
+  };
 };
 
 let store: Job[] = jobs.map(normalize);
