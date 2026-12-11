@@ -26,6 +26,11 @@ export interface ContainerDetail {
   surveyor: string | null;
   /** Set when the surveyor accepted the assignment in the mobile app. */
   acceptedAt: string | null;
+  /** Reviewer approval for this unit. */
+  approvedAt: string | null;
+  /** Reviewer note when the unit is sent back to the surveyor. */
+  revisionNote: string | null;
+  revisionRequestedAt: string | null;
   status: "Completed" | "Needs Review" | "In Progress" | "Pending";
   equipment: ContainerEquipment;
   exterior: ChecklistRow[];
@@ -158,6 +163,9 @@ export const buildJobContainers = (job: Job): ContainerDetail[] => {
       type,
       surveyor: unit?.surveyor ?? null,
       acceptedAt,
+      approvedAt: unit?.approvedAt ?? null,
+      revisionNote: unit?.revisionNote ?? null,
+      revisionRequestedAt: unit?.revisionRequestedAt ?? null,
       status:
         job.status === "Completed"
           ? "Completed"

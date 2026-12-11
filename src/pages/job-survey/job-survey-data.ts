@@ -37,6 +37,11 @@ export interface Job {
     surveyor?: string | null;
     /** Set when the surveyor confirms the assignment in the mobile app. */
     acceptedAt?: string | null;
+    /** Set when the reviewer approves this unit after submission. */
+    approvedAt?: string | null;
+    /** Reviewer note when the unit is sent back to the surveyor. */
+    revisionNote?: string | null;
+    revisionRequestedAt?: string | null;
   }[];
 }
 

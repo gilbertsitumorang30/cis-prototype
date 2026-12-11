@@ -1,10 +1,15 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import { toast } from "sonner";
 import type { GalleryPhoto } from "../photo-gallery/gallery-data.ts";
 import PhotoLightbox from "../photo-gallery/PhotoLightbox.tsx";
 import type { ChecklistRow, ContainerDetail } from "./job-detail-data.ts";
 import { buildJobContainers } from "./job-detail-data.ts";
-import { getJobById } from "./job-store.ts";
+import {
+  getJobById,
+  resubmitUnit,
+  reviewUnit,
+} from "./job-store.ts";
 import { getAssignedSurveyors } from "./job-assignment.ts";
 import { JobStatusBadge } from "./JobStatusBadge.tsx";
 
@@ -310,6 +315,13 @@ const ChecklistSection = ({
 const unitStage = (container: ContainerDetail) => {
   if (container.status === "Completed")
     return { label: "Completed", className: "bg-pass-soft text-pass" };
+  if (container.approvedAt)
+    return { label: "Approved", className: "bg-pass-soft text-pass" };
+  if (container.revisionNote)
+    return {
+      label: "Revision",
+      className: "bg-fail-soft text-fail",
+    };
   if (container.status === "Needs Review")
     return { label: "Needs Review", className: "bg-warn-soft text-warn" };
   if (!container.surveyor)
@@ -322,7 +334,11 @@ const unitStage = (container: ContainerDetail) => {
 
 const JobDetailPage = () => {
   const { jobId } = useParams();
-  const job = useMemo(() => getJobById(Number(jobId)), [jobId]);
+  const [storeVersion, setStoreVersion] = useState(0);
+  const job = useMemo(
+    () => getJobById(Number(jobId)),
+    [jobId, storeVersion],
+  );
   const containers = useMemo(
     () => (job ? buildJobContainers(job) : []),
     [job],
@@ -332,7 +348,21 @@ const JobDetailPage = () => {
   const [closedSections, setClosedSections] = useState<Record<string, boolean>>(
     {},
   );
+  const [revisionTarget, setRevisionTarget] = useState<string | null>(null);
+  const [revisionNote, setRevisionNote] = useState("");
   const formRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (!revisionTarget) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setRevisionTarget(null);
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [revisionTarget]);
 
   if (!job) {
     return (
@@ -357,8 +387,7 @@ const JobDetailPage = () => {
 
   const activeIndex = Math.min(selectedIndex, containers.length - 1);
   const selected = containers[activeIndex] ?? null;
-  const submitted =
-    job.status === "Needs Review" || job.status === "Completed";
+  const submitted = job.units > 0 && job.completedUnits >= job.units;
   const needsReview = job.status === "Needs Review";
   const progressBanner =
     job.status === "Completed"
@@ -404,6 +433,12 @@ const JobDetailPage = () => {
     .filter((value): value is string => Boolean(value))
     .sort()[0];
 
+  const approvedUnits = containers.filter((container) => container.approvedAt);
+  const firstRevisionAt = containers
+    .map((container) => container.revisionRequestedAt)
+    .filter((value): value is string => Boolean(value))
+    .sort()[0];
+
   const events = [
     { label: "Job created", at: job.createdAt },
     job.assignedAt
@@ -417,6 +452,9 @@ const JobDetailPage = () => {
       : null,
     job.submittedAt
       ? { label: "Submitted for review", at: job.submittedAt }
+      : null,
+    firstRevisionAt
+      ? { label: "Revision requested", at: firstRevisionAt }
       : null,
     job.completedAt
       ? { label: "Certificate issued", at: job.completedAt }
@@ -441,6 +479,40 @@ const JobDetailPage = () => {
     setSelectedIndex(index);
     setLightboxIndex(null);
     formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  const approveUnit = (unitNumber: string) => {
+    reviewUnit(job.id, unitNumber, "approve");
+    setStoreVersion((version) => version + 1);
+
+    const updated = getJobById(job.id);
+    const approvedCount =
+      updated?.containers?.filter((container) => container.approvedAt).length ??
+      0;
+
+    if (updated?.status === "Completed") {
+      toast.success("All units approved — certificate issued");
+    } else {
+      toast.success(
+        `Unit ${unitNumber} approved (${approvedCount} of ${containers.length})`,
+      );
+    }
+  };
+
+  const sendRevision = () => {
+    if (!revisionTarget || revisionNote.trim() === "") return;
+
+    reviewUnit(job.id, revisionTarget, "revision", revisionNote);
+    setStoreVersion((version) => version + 1);
+    toast.success(`Revision requested for ${revisionTarget}`);
+    setRevisionTarget(null);
+    setRevisionNote("");
+  };
+
+  const markResubmitted = (unitNumber: string) => {
+    resubmitUnit(job.id, unitNumber);
+    setStoreVersion((version) => version + 1);
+    toast.success(`${unitNumber} resubmitted for review`);
   };
 
   return (
@@ -557,7 +629,7 @@ const JobDetailPage = () => {
               icon={<BoxIcon />}
               tone="bg-ocean-100 text-ocean-700 dark:bg-ocean-800/60 dark:text-ocean-100"
               title="Containers"
-              description={`${containers.length} unit${containers.length === 1 ? "" : "s"} in this job · ${acceptedUnits.length} confirmed`}
+              description={`${containers.length} unit${containers.length === 1 ? "" : "s"} in this job · ${acceptedUnits.length} confirmed · ${approvedUnits.length} approved`}
               aside={
                 selected ? (
                   <span
@@ -585,6 +657,57 @@ const JobDetailPage = () => {
                     {allSectionsClosed ? "Expand all" : "Collapse all"}
                   </button>
                 </div>
+
+                {selected.revisionNote ? (
+                  <div className="mb-3 rounded-lg border border-fail/30 bg-fail-soft/50 px-3 py-2.5">
+                    <p className="text-xs font-semibold text-fail">
+                      Revision requested
+                      {selected.revisionRequestedAt
+                        ? ` · ${formatDateTime(selected.revisionRequestedAt)}`
+                        : ""}
+                    </p>
+                    <p className="mt-1 text-xs text-ink">
+                      {selected.revisionNote}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => markResubmitted(selected.number)}
+                      className="mt-2 text-xs font-medium text-primary transition-colors hover:underline dark:text-lime-300"
+                    >
+                      Mark resubmitted (surveyor)
+                    </button>
+                  </div>
+                ) : selected.approvedAt ? (
+                  <div className="mb-3 rounded-lg border border-pass/30 bg-pass-soft/40 px-3 py-2.5 text-xs text-ink">
+                    <span className="font-semibold text-pass">Approved</span> by
+                    Administrator · {formatDateTime(selected.approvedAt)}
+                  </div>
+                ) : job.status === "Needs Review" ? (
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line/15 bg-surface/50 px-3 py-2.5">
+                    <p className="text-xs text-ink-muted">
+                      Check this unit before issuing the certificate.
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setRevisionTarget(selected.number);
+                          setRevisionNote("");
+                        }}
+                        className="inline-flex h-8 items-center justify-center rounded-md border border-line/25 px-3 text-xs font-medium text-ink transition-colors hover:bg-surface"
+                      >
+                        Request revision
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => approveUnit(selected.number)}
+                        className="inline-flex h-8 items-center justify-center rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary-hover"
+                      >
+                        Approve unit
+                      </button>
+                    </div>
+                  </div>
+                ) : null}
 
                 {submitted ? (
                   <div className="space-y-3">
@@ -810,6 +933,75 @@ const JobDetailPage = () => {
           onNavigate={setLightboxIndex}
           onClose={() => setLightboxIndex(null)}
         />
+      ) : null}
+
+      {revisionTarget ? (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
+          <div
+            role="presentation"
+            onClick={() => setRevisionTarget(null)}
+            className="absolute inset-0 bg-cis-charcoal/50 backdrop-blur-sm"
+          />
+
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="revision-title"
+            className="relative w-full max-w-md overflow-hidden rounded-lg border border-line/15 bg-page shadow-xl"
+          >
+            <header className="border-b border-line/10 px-5 py-4">
+              <p className="text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-ink-muted">
+                Review
+              </p>
+              <h2
+                id="revision-title"
+                className="mt-1 text-lg font-semibold tracking-tight text-ink"
+              >
+                Request revision
+              </h2>
+              <p className="mt-1 text-xs text-ink-muted">
+                Unit {revisionTarget} goes back to the surveyor. The note is sent
+                to the mobile app.
+              </p>
+            </header>
+
+            <div className="px-5 py-4">
+              <label
+                htmlFor="revision-note"
+                className="text-[0.62rem] font-semibold uppercase tracking-[0.12em] text-ink-muted"
+              >
+                What needs fixing
+              </label>
+              <textarea
+                id="revision-note"
+                rows={4}
+                autoFocus
+                value={revisionNote}
+                onChange={(event) => setRevisionNote(event.target.value)}
+                placeholder="e.g. Seal photo is unclear, please retake."
+                className="mt-1.5 w-full rounded-lg border border-line/25 bg-page px-3 py-2 text-sm text-ink outline-none transition placeholder:text-ink-muted/60 focus:border-focus focus:ring-2 focus:ring-focus/15"
+              />
+            </div>
+
+            <footer className="flex justify-end gap-2 border-t border-line/10 px-5 py-4">
+              <button
+                type="button"
+                onClick={() => setRevisionTarget(null)}
+                className="inline-flex h-9 items-center justify-center rounded-md border border-line/25 px-4 text-[0.8125rem] font-medium text-ink transition-colors hover:bg-surface"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={sendRevision}
+                disabled={revisionNote.trim() === ""}
+                className="inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 text-[0.8125rem] font-medium text-primary-foreground transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Send revision request
+              </button>
+            </footer>
+          </div>
+        </div>
       ) : null}
     </div>
   );

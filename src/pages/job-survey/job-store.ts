@@ -21,11 +21,17 @@ const hasSurveyor = (job: StatusSource) =>
 
 /**
  * Status follows the work, it is never set by hand:
- * approved → Completed, every unit submitted → Needs Review, some progress →
- * In Progress, anyone assigned → Assigned, otherwise Draft.
+ * every unit approved → Completed, a revision is pending → In Progress,
+ * every unit submitted → Needs Review, some progress → In Progress,
+ * anyone assigned → Assigned, otherwise Draft.
  */
 export const deriveJobStatus = (job: StatusSource): JobStatus => {
+  const units = job.containers ?? [];
+
   if (job.completedAt) return "Completed";
+  if (units.length > 0 && units.every((unit) => unit.approvedAt))
+    return "Completed";
+  if (units.some((unit) => unit.revisionNote)) return "In Progress";
   if (job.units > 0 && job.completedUnits >= job.units) return "Needs Review";
   if (job.completedUnits > 0) return "In Progress";
   if (hasSurveyor(job)) return "Assigned";
@@ -56,6 +62,9 @@ const withUnits = (job: Job): Job => {
         : index < job.completedUnits
           ? (job.assignedAt ?? job.createdAt)
           : null,
+      approvedAt: existing?.approvedAt ?? null,
+      revisionNote: existing?.revisionNote ?? null,
+      revisionRequestedAt: existing?.revisionRequestedAt ?? null,
     };
   });
 
@@ -117,5 +126,65 @@ export const assignUnits = (
       containers,
       assignedAt: job.assignedAt ?? new Date().toISOString(),
     });
+  });
+};
+
+/**
+ * Reviewer decision for a single unit. Approving every unit closes the job;
+ * sending one back for revision puts the job back into progress.
+ */
+export const reviewUnit = (
+  id: number,
+  unitNumber: string,
+  decision: "approve" | "revision",
+  note?: string,
+) => {
+  store = store.map((job) => {
+    if (job.id !== id) return job;
+
+    const now = new Date().toISOString();
+    const containers = job.containers?.map((container) => {
+      if (container.number !== unitNumber) return container;
+
+      return decision === "approve"
+        ? {
+            ...container,
+            approvedAt: now,
+            revisionNote: null,
+            revisionRequestedAt: null,
+          }
+        : {
+            ...container,
+            approvedAt: null,
+            revisionNote: note?.trim() || "Revision requested",
+            revisionRequestedAt: now,
+          };
+    });
+
+    const allApproved =
+      containers && containers.length > 0
+        ? containers.every((container) => container.approvedAt)
+        : false;
+
+    return normalize({
+      ...job,
+      containers,
+      completedAt: allApproved ? (job.completedAt ?? now) : null,
+    });
+  });
+};
+
+/** Surveyor fixes the unit and sends it back to the review queue. */
+export const resubmitUnit = (id: number, unitNumber: string) => {
+  store = store.map((job) => {
+    if (job.id !== id) return job;
+
+    const containers = job.containers?.map((container) =>
+      container.number === unitNumber
+        ? { ...container, revisionNote: null, revisionRequestedAt: null }
+        : container,
+    );
+
+    return normalize({ ...job, containers });
   });
 };
