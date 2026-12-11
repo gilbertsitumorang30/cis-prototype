@@ -13,12 +13,25 @@ export interface GalleryGroup {
   photos: GalleryPhoto[];
 }
 
+export interface GalleryJob {
+  /** Stable key: the job reference. */
+  id: string;
+  jobReference: string;
+  client: string;
+  location: string;
+  /** One or more surveyors when the job was split across units. */
+  surveyor: string;
+  surveyDate: string;
+  units: GalleryGroup[];
+  photoCount: number;
+}
+
 export type GalleryCategoryFilter = "All" | GalleryCategory;
 
 export interface GalleryQuery {
   /** Opaque cursor returned by the previous page. */
   cursor?: string | null;
-  /** Number of containers per page, not number of photos. */
+  /** Number of jobs per page, not number of photos. */
   limit?: number;
   category?: GalleryCategoryFilter;
   client?: string;
@@ -26,9 +39,10 @@ export interface GalleryQuery {
 }
 
 export interface GalleryPage {
-  groups: GalleryGroup[];
+  jobs: GalleryJob[];
   nextCursor: string | null;
-  totalGroups: number;
+  totalJobs: number;
+  totalUnits: number;
   totalPhotos: number;
 }
 
@@ -75,6 +89,40 @@ const allGroups: GalleryGroup[] = (() => {
       a.container.localeCompare(b.container),
   );
 })();
+
+/** Roll unit groups up into one entry per job for the gallery cards. */
+const groupIntoJobs = (groups: GalleryGroup[]): GalleryJob[] => {
+  const byJob = new Map<string, GalleryJob>();
+
+  for (const group of groups) {
+    const existing = byJob.get(group.jobReference);
+
+    if (existing) {
+      existing.units.push(group);
+      existing.photoCount += group.photos.length;
+      if (!existing.surveyor.includes(group.surveyor)) {
+        existing.surveyor = `${existing.surveyor}, ${group.surveyor}`;
+      }
+    } else {
+      byJob.set(group.jobReference, {
+        id: group.jobReference,
+        jobReference: group.jobReference,
+        client: group.client,
+        location: group.location,
+        surveyor: group.surveyor,
+        surveyDate: group.surveyDate,
+        units: [group],
+        photoCount: group.photos.length,
+      });
+    }
+  }
+
+  return [...byJob.values()].sort(
+    (a, b) =>
+      b.surveyDate.localeCompare(a.surveyDate) ||
+      a.jobReference.localeCompare(b.jobReference),
+  );
+};
 
 const matchesText = (photo: GalleryPhoto, term: string) =>
   [
@@ -130,21 +178,18 @@ export const fetchPhotoGroups = async ({
 }: GalleryQuery = {}): Promise<GalleryPage> => {
   await wait(NETWORK_DELAY_MS);
 
-  const filtered = filterGroups({ category, client, query });
+  const jobs = groupIntoJobs(filterGroups({ category, client, query }));
   const offset = parseCursor(cursor);
   const pageSize = Math.min(Math.max(limit, 1), 24);
-  const groups = filtered.slice(offset, offset + pageSize);
-  const nextOffset = offset + groups.length;
-  const totalPhotos = filtered.reduce(
-    (total, group) => total + group.photos.length,
-    0,
-  );
+  const pageJobs = jobs.slice(offset, offset + pageSize);
+  const nextOffset = offset + pageJobs.length;
 
   return {
-    groups,
-    nextCursor: nextOffset < filtered.length ? String(nextOffset) : null,
-    totalGroups: filtered.length,
-    totalPhotos,
+    jobs: pageJobs,
+    nextCursor: nextOffset < jobs.length ? String(nextOffset) : null,
+    totalJobs: jobs.length,
+    totalUnits: jobs.reduce((total, job) => total + job.units.length, 0),
+    totalPhotos: jobs.reduce((total, job) => total + job.photoCount, 0),
   };
 };
 

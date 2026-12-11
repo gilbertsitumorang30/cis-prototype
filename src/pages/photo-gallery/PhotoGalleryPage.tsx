@@ -4,7 +4,7 @@ import type { GalleryCategory, GalleryPhoto } from "./gallery-data.ts";
 import { galleryCategories } from "./gallery-data.ts";
 import type {
   GalleryCategoryFilter,
-  GalleryGroup,
+  GalleryJob,
 } from "./gallery-service.ts";
 import {
   GALLERY_PAGE_SIZE,
@@ -20,14 +20,26 @@ const clientOptions = getGalleryClients();
 interface GallerySnapshot {
   /** Filter combination this page belongs to. */
   key: string;
-  groups: GalleryGroup[];
+  jobs: GalleryJob[];
   nextCursor: string | null;
-  totalGroups: number;
+  totalJobs: number;
+  totalUnits: number;
   totalPhotos: number;
 }
 
-const EMPTY_GROUPS: GalleryGroup[] = [];
+const EMPTY_JOBS: GalleryJob[] = [];
 const EMPTY_PHOTOS: GalleryPhoto[] = [];
+
+const formatGalleryDate = (value: string) => {
+  const date = new Date(`${value}T00:00:00`);
+  if (Number.isNaN(date.getTime())) return value;
+
+  return new Intl.DateTimeFormat("en-GB", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  }).format(date);
+};
 
 const PhotoCard = ({
   photo,
@@ -181,7 +193,7 @@ const PhotoGalleryPage = () => {
   const current = snapshot?.key === filterKey ? snapshot : null;
   const hasError = errorKey === filterKey;
   const isInitialLoading = !hasError && current === null;
-  const groups = current?.groups ?? EMPTY_GROUPS;
+  const jobs = current?.jobs ?? EMPTY_JOBS;
   const nextCursor = current?.nextCursor ?? null;
 
   const loadMore = useCallback(async () => {
@@ -206,9 +218,10 @@ const PhotoGalleryPage = () => {
         previous && previous.key === filterKey
           ? {
               ...previous,
-              groups: [...previous.groups, ...page.groups],
+              jobs: [...previous.jobs, ...page.jobs],
               nextCursor: page.nextCursor,
-              totalGroups: page.totalGroups,
+              totalJobs: page.totalJobs,
+              totalUnits: page.totalUnits,
               totalPhotos: page.totalPhotos,
             }
           : previous,
@@ -221,16 +234,18 @@ const PhotoGalleryPage = () => {
   }, [category, client, filterKey, isLoadingMore, nextCursor, query]);
 
   const visiblePhotos = useMemo(
-    () => groups.flatMap((group) => group.photos),
-    [groups],
+    () =>
+      jobs.flatMap((job) => job.units.flatMap((unit) => unit.photos)),
+    [jobs],
   );
 
   const activeGroup =
     activePhotoId === null
       ? null
-      : (groups.find((group) =>
-          group.photos.some((photo) => photo.id === activePhotoId),
-        ) ?? null);
+      : (jobs
+          .flatMap((job) => job.units)
+          .find((unit) => unit.photos.some((photo) => photo.id === activePhotoId)) ??
+        null);
 
   const activePhotos = activeGroup?.photos ?? EMPTY_PHOTOS;
   const activeIndex =
@@ -274,9 +289,11 @@ const PhotoGalleryPage = () => {
   };
 
   const totalPhotos = current?.totalPhotos ?? 0;
-  const totalGroups = current?.totalGroups ?? 0;
+  const totalJobs = current?.totalJobs ?? 0;
+  const totalUnits = current?.totalUnits ?? 0;
   const photoWord = totalPhotos === 1 ? "photo" : "photos";
-  const groupWord = totalGroups === 1 ? "container" : "containers";
+  const jobWord = totalJobs === 1 ? "job" : "jobs";
+  const unitWord = totalUnits === 1 ? "unit" : "units";
 
   return (
     <div className="space-y-6">
@@ -340,8 +357,8 @@ const PhotoGalleryPage = () => {
                 {visiblePhotos.length}
               </span>{" "}
               of {totalPhotos} {photoWord} ·{" "}
-              <span className="font-semibold text-ink">{groups.length}</span> of{" "}
-              {totalGroups} {groupWord}
+              <span className="font-semibold text-ink">{jobs.length}</span> of{" "}
+              {totalJobs} {jobWord} · {totalUnits} {unitWord}
             </>
           )}
         </p>
@@ -382,7 +399,7 @@ const PhotoGalleryPage = () => {
             Retry
           </button>
         </div>
-      ) : groups.length === 0 ? (
+      ) : jobs.length === 0 ? (
         <div className="rounded-lg border border-dashed border-line/25 bg-page px-6 py-14 text-center">
           <p className="text-sm font-semibold text-ink">No photos found</p>
           <p className="mt-1 text-sm text-ink-muted">
@@ -391,70 +408,101 @@ const PhotoGalleryPage = () => {
         </div>
       ) : (
         <div className="space-y-4">
-          {groups.map((group) => {
-            const meta = group.photos[0];
-            const date = meta.capturedAt.split(" · ")[0];
-            const previewPhotos = group.photos.slice(0, 4);
-            const hiddenCount = group.photos.length - previewPhotos.length;
-
-            return (
-              <section
-                key={group.id}
-                className="overflow-hidden rounded-lg border border-line/15 bg-page"
-              >
-                <div className="flex flex-wrap items-end justify-between gap-3 border-b border-line/10 px-5 py-4">
-                  <div className="min-w-0">
-                    <h3 className="text-sm font-semibold text-ink">
-                      {group.container}
-                    </h3>
-                    <p className="mt-0.5 text-xs text-ink-muted">
-                      {group.jobReference} · {group.client}
-                    </p>
-                  </div>
-
-                  <div className="text-left text-xs text-ink-muted sm:text-right">
-                    <p>
-                      {group.photos.length}{" "}
-                      {group.photos.length === 1 ? "photo" : "photos"} ·{" "}
-                      {group.surveyor}
-                    </p>
-                    <p className="mt-0.5">
-                      {group.location} · {date}
-                    </p>
-
-                    <button
-                      type="button"
-                      onClick={() => downloadSurveyPhotos(group.photos)}
-                      className="mt-1.5 inline-flex items-center gap-1 text-xs font-medium text-primary transition-colors hover:underline dark:text-lime-300"
-                    >
-                      <DownloadIcon className="h-3 w-3" />
-                      Download all {group.photos.length} photos
-                    </button>
-                  </div>
+          {jobs.map((job) => (
+            <section
+              key={job.id}
+              className="overflow-hidden rounded-lg border border-line/15 bg-page"
+            >
+              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line/10 px-5 py-4">
+                <div className="min-w-0">
+                  <h3 className="text-sm font-semibold text-ink">
+                    {job.jobReference}
+                  </h3>
+                  <p className="mt-0.5 text-xs text-ink-muted">
+                    {job.client} · {job.location} ·{" "}
+                    {formatGalleryDate(job.surveyDate)}
+                  </p>
+                  <p className="mt-0.5 text-xs text-ink-muted">
+                    {job.surveyor}
+                  </p>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3 p-4 lg:grid-cols-4">
-                  {previewPhotos.map((photo, index) => (
-                    <PhotoCard
-                      key={photo.id}
-                      photo={photo}
-                      moreCount={
-                        hiddenCount > 0 &&
-                        index === previewPhotos.length - 1
-                          ? hiddenCount
-                          : 0
-                      }
-                      onOpen={() => openPhoto(photo)}
-                    />
-                  ))}
+                <div className="text-left text-xs text-ink-muted sm:text-right">
+                  <p>
+                    {job.units.length}{" "}
+                    {job.units.length === 1 ? "unit" : "units"} ·{" "}
+                    {job.photoCount}{" "}
+                    {job.photoCount === 1 ? "photo" : "photos"}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      downloadSurveyPhotos(
+                        job.units.flatMap((unit) => unit.photos),
+                      )
+                    }
+                    className="mt-1.5 inline-flex items-center gap-1 text-xs font-medium text-primary transition-colors hover:underline dark:text-lime-300"
+                  >
+                    <DownloadIcon className="h-3 w-3" />
+                    Download job photos
+                  </button>
                 </div>
-              </section>
-            );
-          })}
+              </div>
+
+              <div className="divide-y divide-line/10">
+                {job.units.map((unit) => {
+                  const previewPhotos = unit.photos.slice(0, 4);
+                  const hiddenCount = unit.photos.length - previewPhotos.length;
+
+                  return (
+                    <div key={unit.id} className="p-4">
+                      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="text-sm font-medium text-ink">
+                            {unit.container}
+                          </p>
+                          <p className="mt-0.5 text-xs text-ink-muted">
+                            {unit.photos.length}{" "}
+                            {unit.photos.length === 1 ? "photo" : "photos"} ·{" "}
+                            {unit.surveyor}
+                          </p>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => downloadSurveyPhotos(unit.photos)}
+                          className="inline-flex items-center gap-1 text-xs font-medium text-primary transition-colors hover:underline dark:text-lime-300"
+                        >
+                          <DownloadIcon className="h-3 w-3" />
+                          Download unit
+                        </button>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                        {previewPhotos.map((photo, index) => (
+                          <PhotoCard
+                            key={photo.id}
+                            photo={photo}
+                            moreCount={
+                              hiddenCount > 0 &&
+                              index === previewPhotos.length - 1
+                                ? hiddenCount
+                                : 0
+                            }
+                            onOpen={() => openPhoto(photo)}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          ))}
         </div>
       )}
 
-      {!isInitialLoading && !hasError && groups.length > 0 && (
+      {!isInitialLoading && !hasError && jobs.length > 0 && (
         <div className="flex flex-col items-center gap-2 pt-2">
           {nextCursor ? (
             <button
@@ -471,23 +519,23 @@ const PhotoGalleryPage = () => {
               ) : (
                 <ChevronDownIcon className="h-4 w-4" />
               )}
-              {isLoadingMore ? "Loading containers..." : "Load more containers"}
+              {isLoadingMore ? "Loading jobs..." : "Load more jobs"}
             </button>
           ) : (
             <p className="text-xs text-ink-muted">
-              All {totalGroups} {groupWord} loaded
+              All {totalJobs} {jobWord} loaded
             </p>
           )}
 
           {loadMoreFailed && (
             <p className="text-xs text-warn">
-              Could not load more containers. Try again.
+              Could not load more jobs. Try again.
             </p>
           )}
 
           <p className="text-[0.65rem] text-ink-muted/70">
             {nextCursor
-              ? `Newest surveys first · ${GALLERY_PAGE_SIZE} containers per page`
+              ? `Newest surveys first · ${GALLERY_PAGE_SIZE} jobs per page`
               : "Newest surveys first"}
           </p>
         </div>

@@ -335,10 +335,11 @@ const unitStage = (container: ContainerDetail) => {
 const JobDetailPage = () => {
   const { jobId } = useParams();
   const [storeVersion, setStoreVersion] = useState(0);
-  const job = useMemo(
-    () => getJobById(Number(jobId)),
-    [jobId, storeVersion],
-  );
+  const job = useMemo(() => {
+    // storeVersion is read so a reviewer action re-runs this lookup.
+    void storeVersion;
+    return getJobById(Number(jobId));
+  }, [jobId, storeVersion]);
   const containers = useMemo(
     () => (job ? buildJobContainers(job) : []),
     [job],
