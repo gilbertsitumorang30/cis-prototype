@@ -10,7 +10,9 @@ import {
   sectionLabelClass,
   textareaClass,
 } from "./form-styles.ts";
-import { CheckIcon, CloseIcon, SearchIcon } from "./icons.tsx";
+import { CloseIcon, SearchIcon } from "./icons.tsx";
+
+type UnitAssignment = { unitNumber: string; surveyorName: string };
 
 const AssignSurveyorDialog = ({
   job,
@@ -19,19 +21,10 @@ const AssignSurveyorDialog = ({
 }: {
   job: Job;
   onClose: () => void;
-  onAssign: (surveyorName: string, unitNumbers: string[]) => void;
+  onAssign: (assignments: UnitAssignment[]) => void;
 }) => {
-  const [selected, setSelected] = useState<number | null>(
-    () => surveyors.find((surveyor) => surveyor.name === job.surveyor)?.id ?? null,
-  );
-
   const units = job.containers ?? [];
-  const [selectedUnits, setSelectedUnits] = useState<string[]>(() =>
-    units
-      .filter((unit) => !unit.surveyor)
-      .map((unit) => unit.number),
-  );
-
+  const [assignments, setAssignments] = useState<Record<string, string>>({});
   const [query, setQuery] = useState("");
 
   const term = query.trim().toLowerCase();
@@ -39,11 +32,16 @@ const AssignSurveyorDialog = ({
     (surveyor) => term === "" || surveyor.name.toLowerCase().includes(term),
   );
 
-  const selectedSurveyor =
-    surveyors.find((surveyor) => surveyor.id === selected) ?? null;
-  const selectionHidden =
-    selectedSurveyor !== null &&
-    !visibleSurveyors.some((surveyor) => surveyor.id === selectedSurveyor.id);
+  const pendingUnits = units.filter((unit) => !unit.surveyor);
+  const pendingCount = Object.keys(assignments).length;
+
+  const unitsBySurveyor = new Map<string, string[]>();
+  units.forEach((unit) => {
+    const name = unit.surveyor ?? assignments[unit.number];
+    if (!name) return;
+
+    unitsBySurveyor.set(name, [...(unitsBySurveyor.get(name) ?? []), unit.number]);
+  });
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -55,28 +53,33 @@ const AssignSurveyorDialog = ({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [onClose]);
 
-  const handleAssign = () => {
-    const surveyor = surveyors.find((item) => item.id === selected);
-    if (!surveyor || selectedUnits.length === 0) return;
-
-    onAssign(surveyor.name, selectedUnits);
+  const setUnitSurveyor = (unitNumber: string, surveyorName: string) => {
+    setAssignments((current) => {
+      const next = { ...current };
+      if (surveyorName === "") delete next[unitNumber];
+      else next[unitNumber] = surveyorName;
+      return next;
+    });
   };
 
-  const allUnitsSelected =
-    units.some((unit) => !unit.surveyor) &&
-    units
-      .filter((unit) => !unit.surveyor)
-      .every((unit) => selectedUnits.includes(unit.number));
+  const assignAllTo = (surveyorName: string) => {
+    setAssignments((current) => {
+      const next = { ...current };
+      pendingUnits.forEach((unit) => {
+        next[unit.number] = surveyorName;
+      });
+      return next;
+    });
+  };
 
-  const toggleUnit = (unitNumber: string) => {
-    const unit = units.find((item) => item.number === unitNumber);
-    if (!unit || unit.surveyor) return;
-
-    setSelectedUnits((current) =>
-      current.includes(unitNumber)
-        ? current.filter((number) => number !== unitNumber)
-        : [...current, unitNumber],
+  const handleAssign = () => {
+    const payload: UnitAssignment[] = Object.entries(assignments).map(
+      ([unitNumber, surveyorName]) => ({ unitNumber, surveyorName }),
     );
+
+    if (payload.length === 0) return;
+
+    onAssign(payload);
   };
 
   return (
@@ -91,7 +94,7 @@ const AssignSurveyorDialog = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby="assign-surveyor-title"
-        className="relative flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-lg border border-line/15 bg-page shadow-xl"
+        className="relative flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-lg border border-line/15 bg-page shadow-xl"
       >
         <header className="flex items-start justify-between gap-4 border-b border-line/10 px-6 py-5">
           <div>
@@ -105,7 +108,8 @@ const AssignSurveyorDialog = ({
               Assign surveyor
             </h2>
             <p className="mt-1 text-sm text-ink-muted">
-              Choose who will carry out this job.
+              Pick a surveyor for each unit — one job can be split across several
+              people.
             </p>
           </div>
 
@@ -154,15 +158,10 @@ const AssignSurveyorDialog = ({
 
           <div className="grid gap-6 sm:grid-cols-2">
             <div>
-              <div className="flex items-center justify-between gap-3">
-                <h3 className={sectionLabelClass}>Surveyor</h3>
-                <span className="max-w-[60%] truncate text-xs font-medium text-ink-muted">
-                  {selectedSurveyor ? selectedSurveyor.name : "Select a surveyor"}
-                </span>
-              </div>
+              <h3 className={sectionLabelClass}>Surveyors</h3>
 
-              <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-                <div className="relative flex-1">
+              <div className="mt-3">
+                <div className="relative">
                   <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
                   <input
                     type="search"
@@ -175,25 +174,12 @@ const AssignSurveyorDialog = ({
                 </div>
               </div>
 
-              {selectionHidden && selectedSurveyor ? (
-                <div className="mt-2 flex items-center justify-between gap-3 rounded-lg border border-ocean-300 bg-ocean-50 px-3 py-2 dark:border-lime-400/40 dark:bg-lime-500/10">
-                  <span className="min-w-0 truncate text-xs font-medium text-ink">
-                    {selectedSurveyor.name} selected
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setSelected(null)}
-                    className="shrink-0 text-xs font-medium text-ink-muted transition-colors hover:text-ink"
-                  >
-                    Clear
-                  </button>
-                </div>
-              ) : null}
-
-              <div className="mt-3 space-y-2">
+              <div className="mt-3 max-h-72 space-y-2 overflow-y-auto pr-1">
                 {visibleSurveyors.length === 0 ? (
                   <div className="rounded-lg border border-dashed border-line/25 bg-page px-4 py-6 text-center">
-                    <p className="text-sm font-medium text-ink">No surveyor matches</p>
+                    <p className="text-sm font-medium text-ink">
+                      No surveyor matches
+                    </p>
                     <p className="mt-1 text-xs text-ink-muted">
                       Try a different name.
                     </p>
@@ -207,21 +193,18 @@ const AssignSurveyorDialog = ({
                   </div>
                 ) : (
                   visibleSurveyors.map((surveyor) => {
-                    const isSelected = selected === surveyor.id;
+                    const heldUnits = unitsBySurveyor.get(surveyor.name) ?? [];
 
                     return (
-                      <button
+                      <div
                         key={surveyor.id}
-                        type="button"
-                        onClick={() => setSelected(surveyor.id)}
-                        aria-pressed={isSelected}
-                        className={`flex w-full items-center gap-3 rounded-lg border p-3 text-left transition-colors ${
-                          isSelected
-                            ? "border-ocean-400 bg-ocean-50 dark:border-lime-400/50 dark:bg-lime-500/10"
-                            : "border-line/15 hover:bg-surface"
+                        className={`flex items-center gap-3 rounded-lg border p-3 transition-colors ${
+                          heldUnits.length > 0
+                            ? "border-ocean-300 bg-ocean-50/60 dark:border-lime-400/40 dark:bg-lime-500/5"
+                            : "border-line/15"
                         }`}
                       >
-                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-page text-xs font-semibold text-ocean-700 ring-1 ring-line/10 dark:bg-surface dark:text-lime-300">
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-page text-xs font-semibold text-ocean-700 ring-1 ring-line/10 dark:bg-surface dark:text-lime-300">
                           {surveyor.initials}
                         </span>
 
@@ -230,7 +213,9 @@ const AssignSurveyorDialog = ({
                             {surveyor.name}
                           </span>
                           <span className="block truncate text-xs text-ink-muted">
-                            {surveyor.activeJobs} active jobs
+                            {heldUnits.length === 0
+                              ? `${surveyor.activeJobs} active jobs`
+                              : `${heldUnits.length} of ${units.length} units · ${heldUnits.join(", ")}`}
                           </span>
                         </span>
 
@@ -244,16 +229,18 @@ const AssignSurveyorDialog = ({
                           {surveyor.available ? "Available" : "Busy"}
                         </span>
 
-                        <span
-                          className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
-                            isSelected
-                              ? "border-primary bg-primary text-primary-foreground"
-                              : "border-line/30 text-transparent"
-                          }`}
-                        >
-                          <CheckIcon className="h-3 w-3" />
-                        </span>
-                      </button>
+                        {pendingUnits.length > 0 ? (
+                          <button
+                            type="button"
+                            onClick={() => assignAllTo(surveyor.name)}
+                            aria-label={`Assign all unassigned units to ${surveyor.name}`}
+                            title="Assign all unassigned units to this surveyor"
+                            className="shrink-0 rounded-md border border-line/20 px-2 py-1 text-[0.62rem] font-semibold text-ink-muted transition-colors hover:border-ocean-300 hover:text-ink dark:hover:border-lime-400/40"
+                          >
+                            All
+                          </button>
+                        ) : null}
+                      </div>
                     );
                   })
                 )}
@@ -269,67 +256,72 @@ const AssignSurveyorDialog = ({
                 <h3 className={sectionLabelClass}>Units</h3>
                 <button
                   type="button"
-                  onClick={() =>
-                    setSelectedUnits(
-                      allUnitsSelected
-                        ? []
-                        : units
-                            .filter((unit) => !unit.surveyor)
-                            .map((unit) => unit.number),
-                    )
-                  }
-                  className="text-xs font-medium text-primary transition-colors hover:underline dark:text-lime-300"
+                  onClick={() => setAssignments({})}
+                  disabled={pendingCount === 0}
+                  className="text-xs font-medium text-primary transition-colors hover:underline disabled:cursor-not-allowed disabled:text-ink-muted/50 disabled:no-underline dark:text-lime-300"
                 >
-                  {allUnitsSelected ? "Clear all" : "Select unassigned"}
+                  Clear
                 </button>
               </div>
 
-              <div className="mt-3 max-h-48 space-y-1.5 overflow-y-auto pr-1">
+              <div className="mt-3 max-h-72 space-y-1.5 overflow-y-auto pr-1">
                 {units.map((unit) => {
                   const assigned = Boolean(unit.surveyor);
-                  const checked = selectedUnits.includes(unit.number);
+                  const value = unit.surveyor ?? assignments[unit.number] ?? "";
 
                   return (
-                    <label
+                    <div
                       key={unit.number}
-                      className={`flex items-center gap-3 rounded-lg border px-3 py-2 transition-colors ${
+                      className={`flex items-center gap-3 rounded-lg border px-3 py-2 ${
                         assigned
-                          ? "cursor-not-allowed border-line/10 bg-surface/60"
-                          : checked
-                            ? "cursor-pointer border-ocean-300 bg-ocean-50/60 dark:border-lime-400/40 dark:bg-lime-500/5"
-                            : "cursor-pointer border-line/15 hover:bg-surface"
+                          ? "border-line/10 bg-surface/60"
+                          : value
+                            ? "border-ocean-300 bg-ocean-50/60 dark:border-lime-400/40 dark:bg-lime-500/5"
+                            : "border-line/15"
                       }`}
                     >
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        disabled={assigned}
-                        onChange={() => toggleUnit(unit.number)}
-                        className="h-4 w-4 shrink-0 accent-ocean-600 disabled:cursor-not-allowed"
-                      />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-xs font-medium text-ink">
                           {unit.number}
                         </span>
                         <span className="block truncate text-[0.7rem] text-ink-muted">
                           {unit.type}
-                          {unit.surveyor ? ` · ${unit.surveyor}` : " · Unassigned"}
+                          {assigned ? " · locked" : ""}
                         </span>
                       </span>
+
                       {assigned ? (
                         <span className="shrink-0 rounded-md bg-ocean-100 px-2 py-0.5 text-[0.6rem] font-semibold text-ocean-700 dark:bg-ocean-800/50 dark:text-ocean-100">
-                          Assigned
+                          {unit.surveyor}
                         </span>
-                      ) : null}
-                    </label>
+                      ) : (
+                        <select
+                          aria-label={`Surveyor for unit ${unit.number}`}
+                          value={value}
+                          onChange={(event) =>
+                            setUnitSurveyor(unit.number, event.target.value)
+                          }
+                          className={`h-8 max-w-[9.5rem] shrink-0 rounded-md border bg-page px-2 text-xs outline-none transition focus:border-focus focus:ring-2 focus:ring-focus/15 ${
+                            value
+                              ? "border-ocean-300 font-medium text-ink dark:border-lime-400/40"
+                              : "border-line/25 text-ink-muted"
+                          }`}
+                        >
+                          <option value="">Unassigned</option>
+                          {surveyors.map((surveyor) => (
+                            <option key={surveyor.id} value={surveyor.name}>
+                              {surveyor.name}
+                            </option>
+                          ))}
+                        </select>
+                      )}
+                    </div>
                   );
                 })}
               </div>
 
               <p className="mt-2 text-xs text-ink-muted">
-                {selectedUnits.length} of{" "}
-                {units.filter((unit) => !unit.surveyor).length} unassigned units
-                selected
+                {pendingCount} of {pendingUnits.length} unassigned units selected
               </p>
             </div>
           </div>
@@ -374,12 +366,12 @@ const AssignSurveyorDialog = ({
           <button
             type="button"
             onClick={handleAssign}
-            disabled={!selected || selectedUnits.length === 0}
+            disabled={pendingCount === 0}
             className={`${primaryButtonClass} w-full sm:w-auto`}
           >
-            {selectedUnits.length === 0
-              ? "Select units"
-              : `Assign ${selectedUnits.length} unit${selectedUnits.length === 1 ? "" : "s"}`}
+            {pendingCount === 0
+              ? "Pick a surveyor"
+              : `Assign ${pendingCount} unit${pendingCount === 1 ? "" : "s"}`}
           </button>
         </footer>
       </div>

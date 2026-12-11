@@ -472,20 +472,34 @@ const JobSurveyPage = () => {
     createJobFromInput(input, true);
 
   const handleAssignSurveyor = (
-    surveyorName: string,
-    unitNumbers: string[],
+    assignments: { unitNumber: string; surveyorName: string }[],
   ) => {
     if (!assignJob) return;
 
-    assignUnits(assignJob.id, unitNumbers, surveyorName);
+    const bySurveyor = new Map<string, string[]>();
+    assignments.forEach(({ unitNumber, surveyorName }) => {
+      bySurveyor.set(surveyorName, [
+        ...(bySurveyor.get(surveyorName) ?? []),
+        unitNumber,
+      ]);
+    });
+
+    bySurveyor.forEach((unitNumbers, surveyorName) => {
+      assignUnits(assignJob.id, unitNumbers, surveyorName);
+    });
 
     setJobList(getJobs());
     setAssignJob(null);
 
     const unitLabel =
-      unitNumbers.length === 1 ? "1 unit" : `${unitNumbers.length} units`;
+      assignments.length === 1 ? "1 unit" : `${assignments.length} units`;
+    const surveyorLabel =
+      bySurveyor.size === 1
+        ? [...bySurveyor.keys()][0]
+        : `${bySurveyor.size} surveyors`;
+
     toast.success(
-      `${unitLabel} of ${assignJob.reference} assigned to ${surveyorName}`,
+      `${unitLabel} of ${assignJob.reference} assigned to ${surveyorLabel}`,
     );
   };
 
