@@ -28,21 +28,6 @@ const ArrowLeftIcon = () => (
   </svg>
 );
 
-const ChevronRightIcon = () => (
-  <svg
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth={1.8}
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-    className="h-3.5 w-3.5"
-  >
-    <path d="m9 6 6 6-6 6" />
-  </svg>
-);
-
 const BoxIcon = () => (
   <svg
     viewBox="0 0 24 24"
@@ -438,120 +423,94 @@ const JobDetailPage = () => {
               title="Containers"
               description={`${containers.length} unit${containers.length === 1 ? "" : "s"} in this job · ${acceptedUnits.length} confirmed`}
               aside={
-                <span className="rounded-md bg-ocean-100 px-2 py-0.5 text-[0.62rem] font-semibold text-ocean-800 dark:bg-ocean-800/50 dark:text-ocean-100">
-                  {containers.length}
-                </span>
+                selected ? (
+                  <span
+                    className={`rounded-md px-2 py-0.5 text-[0.62rem] font-semibold ${unitStage(selected).className}`}
+                  >
+                    {unitStage(selected).label}
+                  </span>
+                ) : null
               }
             />
 
-            <ul className="divide-y divide-line/10">
-              {containers.map((container, index) => (
-                <li key={container.number}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedIndex(index);
-                      setLightboxIndex(null);
-                    }}
-                    aria-pressed={index === selectedIndex}
-                    className={`flex w-full items-center gap-3 px-5 py-3 text-left transition-colors ${
-                      index === selectedIndex
-                        ? "bg-surface"
-                        : "hover:bg-surface/60"
-                    }`}
-                  >
-                    <span className="shrink-0 text-ink-muted/60">
-                      <ChevronRightIcon />
-                    </span>
+            <div className="px-5 py-4">
+              <label
+                htmlFor="unit-select"
+                className="text-[0.62rem] font-semibold uppercase tracking-[0.12em] text-ink-muted"
+              >
+                Unit
+              </label>
 
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold text-ink">
-                        {container.number}
-                      </p>
-                      <p className="mt-0.5 truncate text-xs text-ink-muted">
-                        {container.type} · {container.photos.length} photos ·{" "}
-                        {container.surveyor ?? "Unassigned"}
-                      </p>
-                    </div>
-
-                    <div className="flex shrink-0 items-center gap-2">
-                      {container.issueCount > 0 ? (
-                        <span className="text-[0.65rem] font-semibold text-warn">
-                          {container.issueCount} finding
-                          {container.issueCount === 1 ? "" : "s"}
-                        </span>
-                      ) : null}
-                      <span
-                        className={`rounded-md px-2 py-0.5 text-[0.62rem] font-semibold ${unitStage(container).className}`}
-                      >
-                        {unitStage(container).label}
-                      </span>
-                    </div>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
-
-          {selected ? (
-            <section className={`${cardClass} p-5`}>
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="flex items-start gap-3">
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-ocean-100 text-ocean-700 dark:bg-ocean-800/60 dark:text-ocean-100">
-                    <BoxIcon />
-                  </span>
-                  <div>
-                    <h3 className="text-sm font-semibold text-ink">
-                      {selected.number}
-                    </h3>
-                    <p className="mt-0.5 text-xs text-ink-muted">
-                      {selected.type}
-                      {selected.surveyor ? ` · ${selected.surveyor}` : ""}
-                      {selected.acceptedAt
-                        ? ` · accepted ${formatDateTime(selected.acceptedAt)}`
-                        : ""}
-                    </p>
-                  </div>
-                </div>
-                <span
-                  className={`shrink-0 rounded-md px-2 py-0.5 text-[0.62rem] font-semibold ${unitStage(selected).className}`}
+              <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                <select
+                  id="unit-select"
+                  value={selectedIndex}
+                  onChange={(event) => {
+                    setSelectedIndex(Number(event.target.value));
+                    setLightboxIndex(null);
+                  }}
+                  className="h-10 w-full max-w-md rounded-lg border border-line/25 bg-page px-3 text-sm font-medium text-ink outline-none transition focus:border-focus focus:ring-2 focus:ring-focus/15"
                 >
-                  {unitStage(selected).label}
-                </span>
+                  {containers.map((container, index) => (
+                    <option key={container.number} value={index}>
+                      {container.number} · {unitStage(container).label}
+                    </option>
+                  ))}
+                </select>
+
+                {selected && selected.issueCount > 0 ? (
+                  <span className="text-[0.65rem] font-semibold text-warn">
+                    {selected.issueCount} finding
+                    {selected.issueCount === 1 ? "" : "s"}
+                  </span>
+                ) : null}
               </div>
 
-              {submitted ? (
-                <>
-                  <h4 className="mt-5 text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-ink-muted">
-                    Equipment data
-                  </h4>
-                  <dl className="mt-2 grid gap-3 rounded-lg border border-line/15 bg-surface/50 p-3 sm:grid-cols-2 xl:grid-cols-3">
-                    <Field
-                      label="CSC approval no"
-                      value={selected.equipment.cscApproval}
-                    />
-                    <Field
-                      label="Date of manufacture"
-                      value={selected.equipment.manufactureDate}
-                    />
-                    <Field
-                      label="Last test"
-                      value={selected.equipment.lastTest}
-                    />
-                    <Field
-                      label="Max gross weight"
-                      value={selected.equipment.maxGross}
-                    />
-                    <Field
-                      label="Payload"
-                      value={selected.equipment.payload}
-                    />
-                    <Field label="Tare" value={selected.equipment.tare} />
-                    <Field
-                      label="Capacity"
-                      value={selected.equipment.capacity}
-                    />
-                  </dl>
+              <p className="mt-2 text-xs text-ink-muted">
+                {selected
+                  ? `${selected.type}${selected.surveyor ? ` · ${selected.surveyor}` : ""}${
+                      selected.acceptedAt
+                        ? ` · accepted ${formatDateTime(selected.acceptedAt)}`
+                        : ""
+                    }`
+                  : "Choose a unit to see its survey result and photos."}
+              </p>
+            </div>
+
+            {selected ? (
+              <div className="border-t border-line/10 p-5">
+                {submitted ? (
+                  <>
+                    <h4 className="text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-ink-muted">
+                      Equipment data
+                    </h4>
+                    <dl className="mt-2 grid gap-3 rounded-lg border border-line/15 bg-surface/50 p-3 sm:grid-cols-2 xl:grid-cols-3">
+                      <Field
+                        label="CSC approval no"
+                        value={selected.equipment.cscApproval}
+                      />
+                      <Field
+                        label="Date of manufacture"
+                        value={selected.equipment.manufactureDate}
+                      />
+                      <Field
+                        label="Last test"
+                        value={selected.equipment.lastTest}
+                      />
+                      <Field
+                        label="Max gross weight"
+                        value={selected.equipment.maxGross}
+                      />
+                      <Field
+                        label="Payload"
+                        value={selected.equipment.payload}
+                      />
+                      <Field label="Tare" value={selected.equipment.tare} />
+                      <Field
+                        label="Capacity"
+                        value={selected.equipment.capacity}
+                      />
+                    </dl>
 
                   <ChecklistSection
                     title="Exterior — clear of cargo contamination"
@@ -617,11 +576,14 @@ const JobDetailPage = () => {
                 </>
               ) : (
                 <p className="mt-4 rounded-lg border border-dashed border-line/25 bg-surface/60 px-4 py-6 text-center text-sm text-ink-muted">
-                  This job has not been submitted for review yet.
+                  {selected.acceptedAt
+                    ? "Surveyor has confirmed this unit. The form will appear here once it is submitted."
+                    : "This unit has not been submitted for review yet."}
                 </p>
               )}
-            </section>
-          ) : null}
+              </div>
+            ) : null}
+          </section>
         </div>
 
         <aside className="space-y-4">
