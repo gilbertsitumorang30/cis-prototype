@@ -779,8 +779,7 @@ const AppLayout = () => {
             </header>
 
             <p className="px-5 py-4 text-sm text-ink-muted">
-              You will be returned to the login screen. Unsaved changes in this
-              session will be lost.
+              You will be returned to the login screen.
             </p>
 
             <footer className="flex justify-end gap-2 border-t border-line/10 px-5 py-4">
