@@ -663,6 +663,7 @@ const pageMeta: Record<string, { title: string; subtitle: string }> = {
 
 const AppLayout = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [logoutOpen, setLogoutOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(
     () => localStorage.getItem("cis_sidebar_collapsed") === "true",
   );
@@ -681,6 +682,18 @@ const AppLayout = () => {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [sidebarOpen]);
 
+  useEffect(() => {
+    if (!logoutOpen) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setLogoutOpen(false);
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [logoutOpen]);
+
   const toggleSidebar = () => {
     const next = !collapsed;
     setCollapsed(next);
@@ -688,6 +701,7 @@ const AppLayout = () => {
   };
 
   const handleLogout = () => {
+    setLogoutOpen(false);
     clearToken();
     navigate("/login", { replace: true });
     toast.success("Anda telah keluar.");
@@ -728,7 +742,7 @@ const AppLayout = () => {
           subtitle={meta.subtitle}
           menuOpen={sidebarOpen}
           onOpenMenu={() => setSidebarOpen(true)}
-          onLogout={handleLogout}
+          onLogout={() => setLogoutOpen(true)}
         />
 
         <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
@@ -737,6 +751,57 @@ const AppLayout = () => {
           </div>
         </main>
       </div>
+
+      {logoutOpen ? (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
+          <div
+            role="presentation"
+            onClick={() => setLogoutOpen(false)}
+            className="absolute inset-0 bg-cis-charcoal/50 backdrop-blur-sm"
+          />
+
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="logout-title"
+            className="relative w-full max-w-sm overflow-hidden rounded-lg border border-line/15 bg-page shadow-xl"
+          >
+            <header className="border-b border-line/10 px-5 py-4">
+              <p className="text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-ink-muted">
+                Account
+              </p>
+              <h2
+                id="logout-title"
+                className="mt-1 text-lg font-semibold tracking-tight text-ink"
+              >
+                Log out?
+              </h2>
+            </header>
+
+            <p className="px-5 py-4 text-sm text-ink-muted">
+              You will be returned to the login screen. Unsaved changes in this
+              session will be lost.
+            </p>
+
+            <footer className="flex justify-end gap-2 border-t border-line/10 px-5 py-4">
+              <button
+                type="button"
+                onClick={() => setLogoutOpen(false)}
+                className="inline-flex h-9 items-center justify-center rounded-md border border-line/25 px-4 text-[0.8125rem] font-medium text-ink transition-colors hover:bg-surface"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 text-[0.8125rem] font-medium text-primary-foreground transition-colors hover:bg-primary-hover"
+              >
+                Log out
+              </button>
+            </footer>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 };
