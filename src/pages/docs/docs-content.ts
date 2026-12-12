@@ -32,36 +32,54 @@ export const overviewBody = `<section class="doc-section" id="overview">
         banyak tank, dan setiap tank punya hasil survei sendiri.
       </p>
 
+      <p class="small muted">
+        <b>Batas sistem:</b> langkah 1 terjadi di luar CIS Web. Langkah 2–3
+        dan 5 dilakukan di CIS Web; langkah 4 dilakukan di CIS Mobile.
+      </p>
+
+      <div class="flow-legend">
+        <span><i class="legend-dot outside"></i> Di luar CIS Web</span>
+        <span><i class="legend-dot web"></i> CIS Web</span>
+        <span><i class="legend-dot mobile"></i> CIS Mobile</span>
+      </div>
+
       <div class="flow">
-        <div class="flow-step">
+        <div class="flow-step outside">
           <div class="no">1</div>
           <b>Client request</b>
           <span>Email/WA berisi nomor tank, lokasi, tanggal, dan pickup date.</span>
+          <span class="flow-scope">Di luar CIS Web</span>
         </div>
-        <div class="flow-step">
+        <div class="flow-step web">
           <div class="no">2</div>
           <b>Create job</b>
           <span>CS memetakan permintaan menjadi job dan daftar unit.</span>
+          <span class="flow-scope">CIS Web</span>
         </div>
-        <div class="flow-step">
+        <div class="flow-step web">
           <div class="no">3</div>
           <b>Assign</b>
           <span>CS memilih surveyor per tank. Bisa dibagi ke beberapa orang.</span>
+          <span class="flow-scope">CIS Web</span>
         </div>
-        <div class="flow-step">
+        <div class="flow-step mobile">
           <div class="no">4</div>
           <b>Survey</b>
           <span>Surveyor mengisi checklist, foto, seal, dan remarks.</span>
+          <span class="flow-scope">CIS Mobile</span>
         </div>
-        <div class="flow-step">
+        <div class="flow-step web">
           <div class="no">5</div>
           <b>Review</b>
           <span>CS approve atau minta revisi. Semua approved berarti selesai.</span>
+          <span class="flow-scope">CIS Web</span>
         </div>
       </div>
 
       <p class="small muted">
-        Bukti foto dari setiap unit dapat dilihat kembali di modul Photo Gallery.
+        Client tidak memiliki akses ke CIS Web. Permintaan masuk lewat
+        email/WhatsApp, lalu CS memetakannya menjadi job. Bukti foto dari
+        setiap unit dapat dilihat kembali di modul Photo Gallery.
       </p>
 
       <h3>Status yang dilewati</h3>
@@ -120,11 +138,17 @@ export const overviewBody = `<section class="doc-section" id="overview">
             </tr>
           </thead>
           <tbody>
-            <tr><td><b>Client</b></td><td>Meminta survei, memberi nomor tank, lokasi, dan tanggal.</td></tr>
+            <tr>
+              <td>
+                <span class="role-label">
+                  <b>Client</b>
+                  <span class="role-scope">Di luar CIS Web</span>
+                </span>
+              </td>
+              <td>Meminta survei lewat email/WhatsApp, memberi nomor tank, lokasi, dan tanggal. Permintaan ini diproses CS menjadi job di CIS Web.</td>
+            </tr>
             <tr><td><b>CS / Direktur</b></td><td>Create job, assign surveyor, review hasil, approve/revisi, menerbitkan sertifikat, dan menelusuri bukti foto di Photo Gallery.</td></tr>
             <tr><td><b>Surveyor</b></td><td>Menerima tugas, mengisi checklist, foto/video, seal, dan remarks.</td></tr>
-            <tr><td><b>Depot</b></td><td>Menyiapkan, membersihkan, atau memperbaiki tank.</td></tr>
-            <tr><td><b>PM / Reviewer</b></td><td>Mereview alur, field, aturan bisnis, dan prioritas MVP.</td></tr>
           </tbody>
         </table>
       </div>

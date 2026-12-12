@@ -232,6 +232,31 @@
 
   .badge.green { background: #dcfce7; color: #166534; }
   .badge.amber { background: #fef3c7; color: #92400e; }
+
+  .role-label {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .role-label b {
+    line-height: 1.3;
+  }
+
+  .role-scope {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: #fef3c7;
+    color: #92400e;
+    font-size: .56rem;
+    font-weight: 800;
+    letter-spacing: .03em;
+    line-height: 1.5;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
   .badge.red { background: #fee2e2; color: #991b1b; }
   .badge.blue { background: #dbeafe; color: #1e40af; }
 
@@ -430,6 +455,8 @@
 
   .flow-step {
     position: relative;
+    display: flex;
+    flex-direction: column;
     padding: 14px 13px;
     border: 1px solid var(--line);
     border-radius: 11px;
@@ -475,6 +502,77 @@
     font-size: .74rem;
     line-height: 1.45;
   }
+
+  .flow-step.outside {
+    border-style: dashed;
+    background: #fffaf5;
+  }
+
+  .flow-step.web .no {
+    background: #dbeafe;
+    color: #1e40af;
+  }
+
+  .flow-step.mobile .no {
+    background: #ede9fe;
+    color: #5b21b6;
+  }
+
+  .flow-step.outside .no {
+    background: #fef3c7;
+    color: #92400e;
+  }
+
+  .flow-step .flow-scope {
+    display: inline-block;
+    align-self: flex-start;
+    margin-top: auto;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: #fef3c7;
+    color: #92400e;
+    font-size: .6rem;
+    font-weight: 800;
+    letter-spacing: .04em;
+    line-height: 1.4;
+    text-transform: uppercase;
+  }
+
+  .flow-step.web .flow-scope {
+    background: #dbeafe;
+    color: #1e40af;
+  }
+
+  .flow-step.mobile .flow-scope {
+    background: #ede9fe;
+    color: #5b21b6;
+  }
+
+  .flow-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin: 12px 0 0;
+    color: var(--muted);
+    font-size: .72rem;
+  }
+
+  .flow-legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .legend-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+  }
+
+  .legend-dot.outside { background: #d97706; }
+  .legend-dot.web { background: #3b82f6; }
+  .legend-dot.mobile { background: #8b5cf6; }
 
   /* ---------- Tree ---------- */
 
